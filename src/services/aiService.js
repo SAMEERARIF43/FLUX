@@ -99,35 +99,70 @@ function withTimeout(promise, label) {
   ])
 }
 
-async function callGemini({ label, prompt, imageFile, schema }) {
-  if (!aiLogic) throw new Error('Firebase AI Logic is not configured (missing VITE_FIREBASE_* env vars)')
+const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY
 
-  const model = getGenerativeModel(aiLogic, {
-    model: MODEL_NAME,
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: schema,
-      temperature: 0.2,
-    },
+async function callGeminiRest({ label, parts, schema }) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_KEY}`
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: schema,
+        temperature: 0.2,
+      },
+    }),
   })
+  if (!res.ok) throw new Error(`Gemini REST error ${res.status}`)
+  const data = await res.json()
+  const text = data.candidates?.[0]?.content?.parts?.[0]?.text
+  if (!text) throw new Error('Empty Gemini response')
+  return extractJson(text)
+}
 
+async function callGemini({ label, prompt, imageFile, schema }) {
   const parts = [{ text: prompt }]
   if (imageFile) {
     const { base64, mimeType } = await resizeImage(imageFile)
     parts.push({ inlineData: { mimeType, data: base64 } })
   }
 
+  const backends = []
+  if (aiLogic) backends.push('aiLogic')
+  if (GEMINI_KEY) backends.push('rest')
+  if (!backends.length) {
+    throw new Error('No Gemini backend configured (missing VITE_FIREBASE_* or VITE_GEMINI_API_KEY)')
+  }
+
   let lastErr
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const started = performance.now()
-    try {
-      const result = await withTimeout(model.generateContent(parts), label)
-      const text = result.response.text()
-      console.log(`[aiService] ${label} ok in ${Math.round(performance.now() - started)}ms (attempt ${attempt})`)
-      return extractJson(text)
-    } catch (err) {
-      lastErr = err
-      console.warn(`[aiService] ${label} attempt ${attempt} failed after ${Math.round(performance.now() - started)}ms:`, err.message)
+  for (const backend of backends) {
+    const model =
+      backend === 'aiLogic'
+        ? getGenerativeModel(aiLogic, {
+            model: MODEL_NAME,
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: schema,
+              temperature: 0.2,
+            },
+          })
+        : null
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const started = performance.now()
+      try {
+        const result =
+          backend === 'aiLogic'
+            ? extractJson((await withTimeout(model.generateContent(parts), label)).response.text())
+            : await callGeminiRest({ label, parts, schema })
+        console.log(`[aiService] ${label} ok via ${backend} in ${Math.round(performance.now() - started)}ms (attempt ${attempt})`)
+        return result
+      } catch (err) {
+        lastErr = err
+        console.warn(`[aiService] ${label} via ${backend} attempt ${attempt} failed after ${Math.round(performance.now() - started)}ms:`, err.message)
+      }
     }
   }
   throw new Error(`Gemini call failed (${label}): ${lastErr?.message || 'unknown error'}`)
