@@ -130,13 +130,13 @@ export default function FounderAI({ district }) {
             <section className="rounded-3xl border border-sage bg-white p-6 shadow-sm sm:p-8">
               <h3 className="text-xl font-bold text-forest">Your next 30 days · {district}</h3>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-deep/70">{plan.summary}</p>
-              <ol className="mt-6 space-y-3">
+              <ol className="mt-6 divide-y divide-forest/10 border-y border-forest/10">
                 {plan.plan30Days.map((action, index) => (
-                  <li key={`${index}-${action}`} className="flex gap-4 rounded-2xl bg-canvas p-4">
-                    <span className="shrink-0 text-lg font-bold tabular-nums text-forest/55">
+                  <li key={`${index}-${action}`} className="flex gap-5 py-4">
+                    <span className="w-9 shrink-0 font-mono text-sm font-semibold tabular-nums text-forest/55">
                       {String(index + 1).padStart(2, "0")}
                     </span>
-                    <p className="pt-0.5 text-sm leading-6 text-deep/85">{action}</p>
+                    <p className="text-[15px] leading-7 text-deep/85">{action}</p>
                   </li>
                 ))}
               </ol>
