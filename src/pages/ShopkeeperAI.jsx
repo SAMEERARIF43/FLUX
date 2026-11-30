@@ -79,7 +79,7 @@ export default function ShopkeeperAI({ district }) {
         items: result.items.map((item) => ({ ...item })),
         udhaarEntry: result.udhaarEntry ? { ...result.udhaarEntry } : null,
       });
-      setPreviewUrl(isSample ? "/samples/sample-bill.svg" : file ? URL.createObjectURL(file) : "");
+      setPreviewUrl(isSample ? "/samples/handwritten-bill.svg" : file ? URL.createObjectURL(file) : "");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Bill scan failed. Please try again.");
     } finally {
