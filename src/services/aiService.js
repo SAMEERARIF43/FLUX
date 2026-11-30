@@ -1,7 +1,11 @@
-import { getGenerativeModel } from 'firebase/ai'
-import { aiLogic } from '../firebase'
+import { isFirebaseReady } from '../firebase'
 import { PRODUCT_CATALOG } from './catalog'
 import { FALLBACK_DIAGNOSIS, FALLBACK_BILL_SCAN } from './fallbacks'
+import {
+  createFallbackBusinessPlan,
+  normalizeBusinessPlan,
+  parseModelJson,
+} from './businessPlan'
 
 const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY
 const MODEL_NAME = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash'
@@ -53,7 +57,6 @@ const BILL_SCHEMA = {
 const PLAN_SCHEMA = {
   type: 'object',
   properties: {
-    summary: { type: 'string' },
     topOpportunity: { type: 'string' },
     unitEconomicsPKR: {
       type: 'object',
@@ -66,17 +69,11 @@ const PLAN_SCHEMA = {
     },
     plan30Days: { type: 'array', items: { type: 'string' }, minItems: 4, maxItems: 4 },
   },
-  required: ['summary', 'topOpportunity', 'unitEconomicsPKR', 'plan30Days'],
+  required: ['topOpportunity', 'unitEconomicsPKR', 'plan30Days'],
 }
 
 function extractJson(text) {
-  try {
-    return JSON.parse(text)
-  } catch {
-    const match = text.match(/\{[\s\S]*\}/)
-    if (!match) throw new Error('Model did not return JSON')
-    return JSON.parse(match[0])
-  }
+  return parseModelJson(text)
 }
 
 async function resizeImage(file) {
@@ -129,7 +126,7 @@ async function callGemini({ label, prompt, imageFile, schema }) {
   }
 
   const backends = []
-  if (aiLogic) backends.push('aiLogic')
+  if (isFirebaseReady) backends.push('aiLogic')
   if (GEMINI_KEY) backends.push('rest')
   if (!backends.length) {
     throw new Error('No Gemini backend configured (missing VITE_FIREBASE_* or VITE_GEMINI_API_KEY)')
@@ -137,9 +134,14 @@ async function callGemini({ label, prompt, imageFile, schema }) {
 
   let lastErr
   for (const backend of backends) {
-    const model =
-      backend === 'aiLogic'
-        ? getGenerativeModel(aiLogic, {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const started = performance.now()
+      try {
+        let result
+        if (backend === 'aiLogic') {
+          const { aiLogic, getGenerativeModel } = await import('../firebaseAI')
+          if (!aiLogic) throw new Error('Firebase AI is not configured')
+          const model = getGenerativeModel(aiLogic, {
             model: MODEL_NAME,
             generationConfig: {
               responseMimeType: 'application/json',
@@ -147,15 +149,12 @@ async function callGemini({ label, prompt, imageFile, schema }) {
               temperature: 0.2,
             },
           })
-        : null
-
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const started = performance.now()
-      try {
-        const result =
-          backend === 'aiLogic'
-            ? extractJson((await withTimeout(model.generateContent(parts), label)).response.text())
-            : await callGeminiRest({ label, parts, schema })
+          result = extractJson(
+            (await withTimeout(model.generateContent(parts), label)).response.text(),
+          )
+        } else {
+          result = await callGeminiRest({ label, parts, schema })
+        }
         console.log(`[aiService] ${label} ok via ${backend} in ${Math.round(performance.now() - started)}ms (attempt ${attempt})`)
         return result
       } catch (err) {
@@ -217,26 +216,6 @@ function normalizeBill(r) {
   }
 }
 
-function normalizePlan(r) {
-  const days = Array.isArray(r?.plan30Days) ? r.plan30Days.map((d) => str(d)) : []
-  while (days.length < 4) days.push('')
-  const ue = r?.unitEconomicsPKR
-  const unitEconomicsPKR =
-    ue && typeof ue === 'object'
-      ? {
-          initialInvestment: num(ue.initialInvestment, 0),
-          projectedMonthlyRevenue: num(ue.projectedMonthlyRevenue, 0),
-          estimatedMonthlyProfit: num(ue.estimatedMonthlyProfit, 0),
-        }
-      : { initialInvestment: 0, projectedMonthlyRevenue: 0, estimatedMonthlyProfit: 0 }
-  return {
-    summary: str(r?.summary),
-    topOpportunity: str(r?.topOpportunity),
-    unitEconomicsPKR,
-    plan30Days: days.slice(0, 4),
-  }
-}
-
 // 1. Farmer AI: File -> { crop, disease, severity, treatmentEn, treatmentUr, recommendedProduct }
 export async function diagnoseCrop(imageFile) {
   const prompt = `You are an agronomist advising small farmers in Khyber Pakhtunkhwa, Pakistan.
@@ -294,14 +273,20 @@ If a field is missing use "Unknown" for names and 0 for amounts.`
   }
 }
 
-// 3. Founder AI: (goalText, liveStats) -> { summary, topOpportunity, unitEconomicsPKR, plan30Days: [] }
+// 3. Founder AI: (goalText, liveStats) -> { topOpportunity, plan30Days, unitEconomicsPKR }
 export async function generateBusinessPlan(goalText, liveStats = {}) {
+  const stats =
+    liveStats && typeof liveStats === 'object' && !Array.isArray(liveStats)
+      ? liveStats
+      : {}
+  const fallback = createFallbackBusinessPlan(goalText, stats)
   const prompt = `You are a startup strategist. FLUX is an agri-input marketplace connecting farmers and shopkeepers in Pakistan.
-Given the founder's goal and the platform's live stats, produce a concrete, short, grounded plan. All money in PKR. unitEconomicsPKR must be an object with numeric PKR fields: initialInvestment, projectedMonthlyRevenue, estimatedMonthlyProfit.
-plan30Days must contain exactly 4 strings, one per week.
+Given the founder's goal and district stats, produce a concrete, short, grounded plan. All money in PKR. Return only these keys: topOpportunity (string), plan30Days (exactly 4 concrete weekly action strings), and unitEconomicsPKR with numeric initialInvestment, projectedMonthlyRevenue, and estimatedMonthlyProfit.
 
 Goal: ${goalText}
-Live stats: ${JSON.stringify(liveStats)}`
+District: ${stats.district || 'your district'}
+Total stock value PKR: ${stats.totalStockPKR || 0}
+Active crop alerts: ${stats.diseasesCount || 0}`
 
   try {
     const result = await callGemini({
@@ -309,8 +294,9 @@ Live stats: ${JSON.stringify(liveStats)}`
       prompt,
       schema: PLAN_SCHEMA,
     })
-    return normalizePlan(result)
+    return normalizeBusinessPlan(result, goalText, stats)
   } catch (err) {
-    throw new Error(`Could not generate the plan, please try again (${err.message})`)
+    console.warn('[aiService] generateBusinessPlan using local district fallback:', err.message)
+    return fallback
   }
 }
