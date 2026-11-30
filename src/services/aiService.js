@@ -3,7 +3,8 @@ import { aiLogic } from '../firebase'
 import { PRODUCT_CATALOG } from './catalog'
 import { FALLBACK_DIAGNOSIS, FALLBACK_BILL_SCAN } from './fallbacks'
 
-const MODEL_NAME = 'gemini-2.5-flash'
+const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY
+const MODEL_NAME = import.meta.env.VITE_GEMINI_MODEL || 'gemini-2.5-flash'
 const TIMEOUT_MS = 20000
 const CATALOG_NAMES = PRODUCT_CATALOG.map((p) => p.name)
 
@@ -98,8 +99,6 @@ function withTimeout(promise, label) {
     ),
   ])
 }
-
-const GEMINI_KEY = import.meta.env.VITE_GEMINI_API_KEY
 
 async function callGeminiRest({ label, parts, schema }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_KEY}`
