@@ -1,104 +1,111 @@
-import { db, isFirebaseReady } from '../firebase'
-import {
-  collection, getDocs, addDoc, query,
-} from 'firebase/firestore'
+import { PRODUCT_CATALOG } from './catalog'
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export const MOCK_SHOPS = [
   {
-    id: 'shop-1', name: 'GreenFields Agri Store', town: 'Peshawar',
-    lat: 34.0151, lng: 71.5249, phone: '923001234567',
-    inventory: ['Propiconazole 250 EC', 'Urea 46%', 'DAP 18-46-0', 'Chlorpyrifos 40EC'],
-    udhaar: 125000,
+    id: 'shop-1',
+    name: 'GreenFields Agri Store',
+    town: 'Peshawar',
+    lat: 34.0151,
+    lng: 71.5249,
+    phone: '923001234567',
+    inventory: [
+      { product: 'Propiconazole 250 EC', qty: 12, unitPrice: 1450 },
+      { product: 'Mancozeb 75 WP', qty: 30, unitPrice: 1050 },
+      { product: 'Azoxystrobin + Propiconazole', qty: 6, unitPrice: 2100 },
+    ],
+    udhaar: [
+      { customer: 'Muhammad Ramzan', amountPKR: 42500 },
+      { customer: 'Abdul Rehman', amountPKR: 18300 },
+    ],
   },
   {
-    id: 'shop-2', name: 'Barani Traders', town: 'Charsadda',
-    lat: 34.1089, lng: 71.7280, phone: '923007654321',
-    inventory: ['Mancozeb 75WP', 'Urea 46%', 'NPK 15-15-15', 'Imidacloprid 70WG'],
-    udhaar: 48000,
+    id: 'shop-2',
+    name: 'Barani Traders',
+    town: 'Charsadda',
+    lat: 34.1089,
+    lng: 71.728,
+    phone: '923007654321',
+    inventory: [
+      { product: 'Mancozeb 75 WP', qty: 20, unitPrice: 1050 },
+      { product: 'Emamectin Benzoate 5 SG', qty: 15, unitPrice: 850 },
+      { product: 'Imidacloprid 70 WG', qty: 10, unitPrice: 950 },
+    ],
+    udhaar: [{ customer: 'Sajid Khan', amountPKR: 9600 }],
   },
   {
-    id: 'shop-3', name: 'Khyber Agri Centre', town: 'Peshawar',
-    lat: 34.0050, lng: 71.5600, phone: '923125550101',
-    inventory: ['Propiconazole 250 EC', 'Azoxystrobin+Propiconazole', 'Urea 46%', 'Zinc Sulphate'],
-    udhaar: 92000,
+    id: 'shop-3',
+    name: 'Khyber Agri Centre',
+    town: 'Peshawar',
+    lat: 34.005,
+    lng: 71.56,
+    phone: '923125550101',
+    inventory: [
+      { product: 'Propiconazole 250 EC', qty: 8, unitPrice: 1500 },
+      { product: 'Chlorothalonil 75 WP', qty: 14, unitPrice: 1150 },
+      { product: 'Azoxystrobin + Propiconazole', qty: 4, unitPrice: 2200 },
+    ],
+    udhaar: [
+      { customer: 'Gul Nawaz', amountPKR: 27400 },
+      { customer: 'Farmers Co-op Swabi', amountPKR: 61000 },
+    ],
   },
   {
-    id: 'shop-4', name: 'Swat Valley Supplies', town: 'Mardan',
-    lat: 34.1980, lng: 72.0400, phone: '923335550202',
-    inventory: ['Chlorothalonil 75WP', 'Urea 46%', 'DAP 18-46-0', 'Cartap Hydrochloride'],
-    udhaar: 21000,
+    id: 'shop-4',
+    name: 'Swat Valley Supplies',
+    town: 'Mardan',
+    lat: 34.198,
+    lng: 72.04,
+    phone: '923335550202',
+    inventory: [
+      { product: 'Chlorothalonil 75 WP', qty: 18, unitPrice: 1100 },
+      { product: 'Mancozeb 75 WP', qty: 22, unitPrice: 1000 },
+      { product: 'Emamectin Benzoate 5 SG', qty: 9, unitPrice: 900 },
+    ],
+    udhaar: [{ customer: 'Naseer Ahmed', amountPKR: 15200 }],
   },
   {
-    id: 'shop-5', name: 'Indus Agro Mart', town: 'Charsadda',
-    lat: 34.1200, lng: 71.7000, phone: '923445550303',
-    inventory: ['Propiconazole 250 EC', 'Hexaconazole 5EC', 'Urea 46%', 'Borax'],
-    udhaar: 67000,
+    id: 'shop-5',
+    name: 'Indus Agro Mart',
+    town: 'Charsadda',
+    lat: 34.12,
+    lng: 71.7,
+    phone: '923445550303',
+    inventory: [
+      { product: 'Propiconazole 250 EC', qty: 16, unitPrice: 1400 },
+      { product: 'Imidacloprid 70 WG', qty: 12, unitPrice: 900 },
+      { product: 'Chlorothalonil 75 WP', qty: 7, unitPrice: 1200 },
+    ],
+    udhaar: [
+      { customer: 'Bilal Hussain', amountPKR: 8800 },
+      { customer: 'Tajamul', amountPKR: 31900 },
+    ],
   },
 ]
 
-const MOCK_STATS = { diseasesCount: 37, revenuePKR: 1845000 }
-
 // -> seeded shop array
 export async function getShops() {
-  if (!isFirebaseReady) {
-    await delay(300)
-    return MOCK_SHOPS
-  }
-  const snap = await getDocs(collection(db, 'shops'))
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  await delay(300)
+  return MOCK_SHOPS
 }
 
 // -> writes demand_signals
 export async function saveDiagnosis(d) {
-  const payload = {
-    ...d,
-    createdAt: new Date().toISOString(),
-  }
-  if (!isFirebaseReady) {
-    await delay(300)
-    return { id: `mock-signal-${Date.now()}`, ...payload }
-  }
-  const ref = await addDoc(collection(db, 'demand_signals'), payload)
-  return { id: ref.id, ...payload }
+  console.log('[dbService] saveDiagnosis', d)
+  await delay(200)
+  return { id: `mock-signal-${Date.now()}`, ...d }
 }
 
 // -> writes inventory/udhaar
 export async function saveBillScan(b) {
-  const totalPKR = (b.items || []).reduce((s, i) => s + (i.qty || 0) * (i.unitPrice || 0), 0)
-  const payload = {
-    supplier: b.supplier,
-    items: b.items || [],
-    udhaarEntry: b.udhaarEntry || null,
-    totalPKR,
-    scannedAt: new Date().toISOString(),
-  }
-  if (!isFirebaseReady) {
-    await delay(300)
-    return { id: `mock-bill-${Date.now()}`, ...payload }
-  }
-  const ref = await addDoc(collection(db, 'bill_scans'), payload)
-  if (payload.udhaarEntry?.customer) {
-    await addDoc(collection(db, 'udhaar'), {
-      customer: payload.udhaarEntry.customer,
-      amountPKR: payload.udhaarEntry.amountPKR,
-      phone: b.shopPhone || null,
-      shop: b.shopId || null,
-      createdAt: payload.scannedAt,
-    })
-  }
-  return { id: ref.id, ...payload }
+  console.log('[dbService] saveBillScan', b)
+  await delay(200)
+  return { id: `mock-bill-${Date.now()}`, ...b }
 }
 
 // -> { diseasesCount, revenuePKR }
 export async function getLiveStats() {
-  if (!isFirebaseReady) {
-    await delay(300)
-    return MOCK_STATS
-  }
-  const signals = await getDocs(collection(db, 'demand_signals'))
-  const bills = await getDocs(query(collection(db, 'bill_scans')))
-  const revenuePKR = bills.docs.reduce((s, d) => s + (d.data().totalPKR || 0), 0)
-  return { diseasesCount: signals.size, revenuePKR }
+  await delay(300)
+  return { diseasesCount: 12, revenuePKR: 45000 }
 }
