@@ -1,7 +1,7 @@
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const GEMINI_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
-const GEMINI_TIMEOUT_MS = 20000;
+// Browser-side AI client. It only talks to our own /api/ai/chat endpoint; the
+// Gemini credential lives in the server environment and is never bundled here.
+const AI_ENDPOINT = "/api/ai/chat";
+const AI_TIMEOUT_MS = 20000;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,32 +23,25 @@ function fileToInlineData(file) {
   });
 }
 
-async function callGemini(parts) {
+async function requestAi(action, payload) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
   try {
-    const response = await fetch(GEMINI_URL, {
+    const response = await fetch(AI_ENDPOINT, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.2,
-        },
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, payload }),
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`Gemini request failed (${response.status}).`);
-    const payload = await response.json();
-    const text = (payload?.candidates?.[0]?.content?.parts || [])
-      .map((part) => part?.text || "")
-      .join("");
-    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
-    return JSON.parse(cleaned);
+    if (!response.ok) {
+      const detail = await response.json().catch(() => null);
+      throw new Error(detail?.error || `AI request failed (${response.status}).`);
+    }
+    const body = await response.json();
+    if (!body || typeof body.result !== "object" || body.result === null) {
+      throw new Error("Empty model response.");
+    }
+    return body.result;
   } finally {
     clearTimeout(timer);
   }
@@ -62,7 +55,7 @@ function requireKeys(obj, keys) {
   return obj;
 }
 
-// ---------- Demo fallbacks (used when no API key or any call fails) ----------
+// ---------- Demo fallbacks (used when the backend is unavailable or fails) ----------
 
 async function mockDiagnoseCrop() {
   await wait(800);
@@ -115,23 +108,9 @@ async function mockBusinessPlan(goalText, liveStats) {
 // ---------- Public API ----------
 
 export async function diagnoseCrop(imageFile) {
-  if (!GEMINI_API_KEY) return mockDiagnoseCrop();
   try {
-    const parts = [
-      {
-        text:
-          "You are an agricultural assistant for farmers in Khyber Pakhtunkhwa, Pakistan. " +
-          "Diagnose the crop leaf in this image (or, if no image is attached, assume a wheat leaf " +
-          "showing yellow-orange stripe rust pustules in streaks along the blade). " +
-          'Respond with ONLY a JSON object with exactly these keys: "crop" (string), ' +
-          '"disease" (string), "severity" ("Low"|"Medium"|"High"), "treatmentEn" (string), ' +
-          '"treatmentUr" (string, Urdu script), "recommendedProduct" (string, a specific agri-input product).',
-      },
-    ];
-    if (imageFile) {
-      parts.push({ inlineData: await fileToInlineData(imageFile) });
-    }
-    const result = await callGemini(parts);
+    const image = imageFile ? await fileToInlineData(imageFile) : null;
+    const result = await requestAi("diagnoseCrop", image ? { image } : {});
     return requireKeys(result, [
       "crop",
       "disease",
@@ -146,25 +125,9 @@ export async function diagnoseCrop(imageFile) {
 }
 
 export async function scanBill(imageFile) {
-  if (!GEMINI_API_KEY) return mockScanBill();
   try {
-    const parts = [
-      {
-        text:
-          "You are an OCR assistant for a rural agri-input shop in Pakistan. " +
-          "Extract the wholesale supplier bill in this image (or, if no image is attached, assume a " +
-          "receipt from 'Khyber Agri Wholesale', Peshawar listing: 4x Sona Urea (50kg) @ 4600, " +
-          "6x Propiconazole Fungicide (Tilt 250ml) @ 1850, and a credit line 'Udhaar: Bilal Khan Rs. 6450' " +
-          "with phone 092-300-1234567). " +
-          'Respond with ONLY a JSON object with exactly these keys: "supplier" (string), ' +
-          '"items" (array of {"name": string, "qty": number, "unitPrice": number}), and ' +
-          '"udhaarEntry" ({"customer": string, "amountPKR": number, "phone": string} or null).',
-      },
-    ];
-    if (imageFile) {
-      parts.push({ inlineData: await fileToInlineData(imageFile) });
-    }
-    const result = await callGemini(parts);
+    const image = imageFile ? await fileToInlineData(imageFile) : null;
+    const result = await requestAi("scanBill", image ? { image } : {});
     requireKeys(result, ["supplier", "items"]);
     if (!Array.isArray(result.items) || !result.items.length) {
       throw new Error("No line items extracted.");
@@ -176,26 +139,18 @@ export async function scanBill(imageFile) {
 }
 
 export async function generateBusinessPlan(goalText, liveStats) {
-  if (!GEMINI_API_KEY) return mockBusinessPlan(goalText, liveStats);
+  const stats = {
+    diseasesCount: Number(liveStats?.diseasesCount) || 0,
+    revenuePKR: Number(liveStats?.revenuePKR) || 0,
+  };
   try {
-    const result = await callGemini([
-      {
-        text:
-          `You are a rural agri-commerce business strategist. A shopkeeper wants to expand. ` +
-          `Goal: "${goalText}". Live network stats: ${liveStats.diseasesCount} active crop alerts, ` +
-          `PKR ${liveStats.revenuePKR} tracked revenue. ` +
-          'Respond with ONLY a JSON object with exactly these keys: "summary" (string), ' +
-          '"topOpportunity" (string), "unitEconomicsPKR" ({"initialInvestment": number, ' +
-          '"projectedMonthlyRevenue": number, "estimatedMonthlyProfit": number}), and ' +
-          '"plan30Days" (array of exactly 4 strings, one per week).',
-      },
-    ]);
+    const result = await requestAi("generateBusinessPlan", { goal: goalText, liveStats: stats });
     requireKeys(result, ["summary", "topOpportunity", "unitEconomicsPKR", "plan30Days"]);
     if (!Array.isArray(result.plan30Days) || result.plan30Days.length !== 4) {
       throw new Error("Malformed 30-day plan.");
     }
     return result;
   } catch {
-    return mockBusinessPlan(goalText, liveStats);
+    return mockBusinessPlan(goalText, stats);
   }
 }
