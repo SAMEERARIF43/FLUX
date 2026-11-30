@@ -133,8 +133,15 @@ async function callGemini({ label, prompt, imageFile, schema }) {
   throw new Error(`Gemini call failed (${label}): ${lastErr?.message || 'unknown error'}`)
 }
 
+const SAMPLE_NAME_RE = /sample|diseased-leaf|handwritten-bill/i
+
 function isSampleFile(file) {
-  return /sample/i.test(file?.name || '')
+  return SAMPLE_NAME_RE.test(file?.name || '')
+}
+
+// Gemini cannot read SVG — always use the cached fallback for SVG inputs.
+function isSvgFile(file) {
+  return /svg/i.test(file?.type || '') || /\.svg$/i.test(file?.name || '')
 }
 
 const str = (v, fallback = '') => (typeof v === 'string' && v.trim() ? v : fallback)
@@ -203,6 +210,11 @@ Identify the crop and disease from this photo. If the plant looks healthy, set d
 Give a short practical treatment (max 3 sentences) in English, and the same advice in simple Urdu script (treatmentUr must contain ONLY Urdu script — no English words).
 recommendedProduct must be one of the allowed catalog products.`
 
+  if (isSvgFile(imageFile)) {
+    console.warn('[aiService] diagnoseCrop: SVG input, using fallback')
+    return FALLBACK_DIAGNOSIS
+  }
+
   try {
     const result = await callGemini({
       label: 'diagnoseCrop',
@@ -225,6 +237,11 @@ export async function scanBill(imageFile) {
   const prompt = `Read this handwritten or printed bill from an agricultural supply shop (text may be English or Urdu).
 Extract: the supplier name, every line item with numeric qty and unitPrice in PKR, and the credit (udhaar) entry — the customer name and total amount owed.
 If a field is missing use "Unknown" for names and 0 for amounts.`
+
+  if (isSvgFile(imageFile)) {
+    console.warn('[aiService] scanBill: SVG input, using fallback')
+    return FALLBACK_BILL_SCAN
+  }
 
   try {
     const result = await callGemini({
