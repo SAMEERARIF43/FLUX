@@ -99,10 +99,10 @@ export default function DealerMap({ shops: shopsProp, recommendedProduct, distri
               aria-hidden="true"
               viewBox="0 0 600 360"
               preserveAspectRatio="none"
-              className="absolute inset-0 h-full w-full"
+              className="absolute inset-0 h-full w-full text-forest"
             >
               {/* coordinate grid */}
-              <g stroke="#173B2B" strokeOpacity="0.08" strokeWidth="1">
+              <g stroke="currentColor" strokeOpacity="0.08" strokeWidth="1">
                 {GRID_LINES.map((x) => (
                   <line key={`v${x}`} x1={x} y1="0" x2={x} y2="360" />
                 ))}
@@ -111,7 +111,7 @@ export default function DealerMap({ shops: shopsProp, recommendedProduct, distri
                 ))}
               </g>
               {/* corridor roads */}
-              <g fill="none" stroke="#173B2B" strokeOpacity="0.22">
+              <g fill="none" stroke="currentColor" strokeOpacity="0.22">
                 <path
                   d="M92 98 C178 65 204 172 295 142 S418 82 505 125 M295 142 C300 200 390 229 438 250"
                   strokeWidth="2.5"
@@ -123,7 +123,7 @@ export default function DealerMap({ shops: shopsProp, recommendedProduct, distri
                 />
               </g>
               {/* graticule labels */}
-              <g fill="#173B2B" fillOpacity="0.4" fontFamily="JetBrains Mono, monospace" fontSize="9">
+              <g fill="currentColor" fillOpacity="0.4" fontFamily="JetBrains Mono, monospace" fontSize="9">
                 <text x="8" y="18">34.20°N</text>
                 <text x="8" y="352">33.95°N</text>
                 <text x="596" y="18" textAnchor="end">71.40°E</text>
