@@ -185,7 +185,7 @@ export default function FarmerAI({ district }) {
             {signalSaved && (
               <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-sage px-3 py-1.5 text-xs font-bold text-forest">
                 <span className="h-2 w-2 rounded-full bg-forest" aria-hidden="true" />
-                Local demand signal saved
+                Saved to Firestore
               </span>
             )}
           </div>

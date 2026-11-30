@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { getShops } from "../services/dbService";
 
 const DISTRICTS = ["Peshawar", "Charsadda", "Mardan"];
 
@@ -20,7 +21,23 @@ function hasRecommendedStock(shop, recommendedProduct) {
   );
 }
 
-export default function DealerMap({ shops, recommendedProduct, district }) {
+export default function DealerMap({ shops: shopsProp, recommendedProduct, district }) {
+  const [fetchedShops, setFetchedShops] = useState(null);
+
+  useEffect(() => {
+    if (shopsProp) return undefined;
+    let active = true;
+    getShops()
+      .then((data) => {
+        if (active) setFetchedShops(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [shopsProp]);
+
+  const shops = shopsProp ?? fetchedShops ?? [];
   const [districtSelection, setDistrictSelection] = useState({
     sourceDistrict: district,
     selectedDistrict: district,
