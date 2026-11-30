@@ -128,6 +128,56 @@ function isSampleFile(file) {
   return /sample/i.test(file?.name || '')
 }
 
+const str = (v, fallback = '') => (typeof v === 'string' && v.trim() ? v : fallback)
+const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback)
+
+function normalizeDiagnosis(r) {
+  const severity = ['Low', 'Medium', 'High'].includes(r?.severity) ? r.severity : 'Medium'
+  const product = CATALOG_NAMES.includes(r?.recommendedProduct)
+    ? r.recommendedProduct
+    : CATALOG_NAMES[0]
+  return {
+    crop: str(r?.crop, 'Unknown crop'),
+    disease: str(r?.disease, 'Unknown'),
+    severity,
+    treatmentEn: str(r?.treatmentEn, 'Consult a local agronomist for treatment.'),
+    treatmentUr: str(r?.treatmentUr, 'مقامی ماہرِ زراعت سے مشورہ لیں۔'),
+    recommendedProduct: product,
+  }
+}
+
+function normalizeBill(r) {
+  const items = Array.isArray(r?.items)
+    ? r.items
+        .map((i) => ({
+          name: str(i?.name, 'Unknown item'),
+          qty: num(i?.qty, 1),
+          unitPrice: num(i?.unitPrice, 0),
+        }))
+        .filter((i) => i.name !== 'Unknown item' || i.qty > 0)
+    : []
+  return {
+    supplier: str(r?.supplier, 'Unknown'),
+    items,
+    udhaarEntry: {
+      customer: str(r?.udhaarEntry?.customer, 'Unknown'),
+      amountPKR: num(r?.udhaarEntry?.amountPKR, 0),
+    },
+  }
+}
+
+function normalizePlan(r) {
+  const days = Array.isArray(r?.plan30Days) ? r.plan30Days.map((d) => str(d)) : []
+  while (days.length < 4) days.push('')
+  const ue = r?.unitEconomicsPKR
+  return {
+    summary: str(r?.summary),
+    topOpportunity: str(r?.topOpportunity),
+    unitEconomicsPKR: typeof ue === 'string' ? ue : JSON.stringify(ue ?? ''),
+    plan30Days: days.slice(0, 4),
+  }
+}
+
 // 1. Farmer AI: File -> { crop, disease, severity, treatmentEn, treatmentUr, recommendedProduct }
 export async function diagnoseCrop(imageFile) {
   const prompt = `You are an agronomist advising small farmers in Khyber Pakhtunkhwa, Pakistan.
@@ -142,16 +192,13 @@ recommendedProduct must be one of the allowed catalog products.`
       imageFile,
       schema: DIAGNOSIS_SCHEMA,
     })
-    if (!CATALOG_NAMES.includes(result.recommendedProduct)) {
-      result.recommendedProduct = CATALOG_NAMES[0]
-    }
-    return result
+    return normalizeDiagnosis(result)
   } catch (err) {
     if (isSampleFile(imageFile)) {
       console.warn('[aiService] diagnoseCrop live call failed, using fallback:', err.message)
       return FALLBACK_DIAGNOSIS
     }
-    throw err
+    throw new Error(`Could not analyze the image, please try again (${err.message})`)
   }
 }
 
@@ -162,18 +209,19 @@ Extract: the supplier name, every line item with numeric qty and unitPrice in PK
 If a field is missing use "Unknown" for names and 0 for amounts.`
 
   try {
-    return await callGemini({
+    const result = await callGemini({
       label: 'scanBill',
       prompt,
       imageFile,
       schema: BILL_SCHEMA,
     })
+    return normalizeBill(result)
   } catch (err) {
     if (isSampleFile(imageFile)) {
       console.warn('[aiService] scanBill live call failed, using fallback:', err.message)
       return FALLBACK_BILL_SCAN
     }
-    throw err
+    throw new Error(`Could not analyze the image, please try again (${err.message})`)
   }
 }
 
@@ -186,9 +234,14 @@ plan30Days must contain exactly 4 strings, one per week.
 Goal: ${goalText}
 Live stats: ${JSON.stringify(liveStats)}`
 
-  return callGemini({
-    label: 'generateBusinessPlan',
-    prompt,
-    schema: PLAN_SCHEMA,
-  })
+  try {
+    const result = await callGemini({
+      label: 'generateBusinessPlan',
+      prompt,
+      schema: PLAN_SCHEMA,
+    })
+    return normalizePlan(result)
+  } catch (err) {
+    throw new Error(`Could not generate the plan, please try again (${err.message})`)
+  }
 }

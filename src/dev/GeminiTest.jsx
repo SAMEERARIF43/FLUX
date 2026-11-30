@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { diagnoseCrop, scanBill, generateBusinessPlan } from '../services/aiService'
+// Dev-only harness — not imported by the app. Run via a temporary route or
+// by importing this component while testing Gemini calls.
 
 const SAMPLE_PATHS = {
   leaf: '/samples/sample-leaf.jpg',

@@ -127,6 +127,28 @@ export async function saveBillScan(b) {
   }
 }
 
+// -> shops stocking productName (qty > 0), each with `match: { qty, unitPrice }`
+export async function getShopsForProduct(productName) {
+  const shops = await getShops()
+  const needle = String(productName || '').toLowerCase()
+  return shops
+    .map((shop) => {
+      const item = (shop.inventory || []).find((i) => {
+        const p = String(i.product || '').toLowerCase()
+        return p === needle || p.includes(needle) || needle.includes(p)
+      })
+      if (!item || !(item.qty > 0)) return null
+      return { ...shop, match: { qty: item.qty, unitPrice: item.unitPrice } }
+    })
+    .filter(Boolean)
+}
+
+// -> wa.me URL with URL-encoded message (phone must be digits with country code, e.g. 923001234567)
+export function whatsappLink(phone, message) {
+  const digits = String(phone || '').replace(/\D/g, '')
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message || '')}`
+}
+
 // -> { diseasesCount, revenuePKR }
 export async function getLiveStats() {
   if (!isFirebaseReady) {
