@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { askAssistant } from "../services/aiService";
 
 const COPY = {
   EN: {
@@ -34,11 +35,22 @@ export default function AssistantBar({ district }) {
   const [language, setLanguage] = useState("EN");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
+  const [asking, setAsking] = useState(false);
   const copy = COPY[language];
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    setAnswer(copy.response(district, question.trim()));
+    const q = question.trim();
+    if (!q) return;
+    setAsking(true);
+    try {
+      const result = await askAssistant(q, { district, language });
+      setAnswer(result.answer || copy.response(district, q));
+    } catch {
+      setAnswer(copy.response(district, q));
+    } finally {
+      setAsking(false);
+    }
   }
 
   return (
@@ -94,9 +106,10 @@ export default function AssistantBar({ district }) {
           />
           <button
             type="submit"
-            className="shrink-0 rounded-lg bg-forest px-3.5 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            disabled={asking}
+            className="shrink-0 rounded-lg bg-forest px-3.5 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-deep disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
-            {copy.send}
+            {asking ? "…" : copy.send}
           </button>
         </form>
       </div>

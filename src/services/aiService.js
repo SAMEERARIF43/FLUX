@@ -294,6 +294,29 @@ If a field is missing use "Unknown" for names and 0 for amounts.`
   }
 }
 
+const ASSISTANT_SCHEMA = {
+  type: 'object',
+  properties: { answer: { type: 'string' } },
+  required: ['answer'],
+}
+
+// AssistantBar: (question, { district, language }) -> { answer }
+export async function askAssistant(question, { district = '', language = 'EN' } = {}) {
+  const langName = { EN: 'English', UR: 'Urdu', PS: 'Pashto' }[language] || 'English'
+  const prompt = `You are a helpful assistant for FLUX, an agri-input marketplace in Pakistan (farmer leaf diagnosis, shop bill scanning, udhaar tracking).
+Answer the user's question briefly and practically in ${langName}. If the question is unrelated to agriculture or the platform, politely steer back to farming topics. Keep it under 3 sentences.
+District context: ${district || 'Pakistan'}.
+
+Question: ${question}`
+
+  try {
+    const result = await callGemini({ label: 'askAssistant', prompt, schema: ASSISTANT_SCHEMA })
+    return { answer: str(result?.answer, '') }
+  } catch (err) {
+    throw new Error(`Could not get an answer right now, please try again (${err.message})`)
+  }
+}
+
 // 3. Founder AI: (goalText, liveStats) -> { summary, topOpportunity, unitEconomicsPKR, plan30Days: [] }
 export async function generateBusinessPlan(goalText, liveStats = {}) {
   const prompt = `You are a startup strategist. FLUX is an agri-input marketplace connecting farmers and shopkeepers in Pakistan.
