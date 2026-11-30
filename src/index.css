@@ -1,16 +1,36 @@
 @import "tailwindcss";
 
-@theme {
-  --color-canvas: #f5f8f3;
-  --color-forest: #173b2b;
-  --color-deep: #10251c;
-  --color-lime: #b8e36a;
-  --color-sage: #ddebd8;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-forest: var(--forest);
+  --color-deep: var(--deep);
+  --color-lime: var(--lime);
+  --color-sage: var(--sage);
 
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-display: "Plus Jakarta Sans", "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --font-urdu: "Noto Nastaliq Urdu", "IBM Plex Sans", serif;
+}
+
+:root {
+  --canvas: #f5f8f3;
+  --forest: #173b2b;
+  --deep: #10251c;
+  --lime: #b8e36a;
+  --sage: #ddebd8;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0b1913;
+  --forest: #f5f8f3;
+  --deep: #b8c9be;
+  --lime: #b8e36a;
+  --sage: #1e3a2c;
+  color-scheme: dark;
 }
 
 * {
@@ -19,7 +39,7 @@
 
 html {
   min-width: 320px;
-  background: #f5f8f3;
+  background: var(--canvas);
 }
 
 body {
@@ -62,10 +82,58 @@ select {
 }
 
 :focus-visible {
-  outline-color: #173b2b;
+  outline-color: var(--forest);
 }
 
 ::selection {
   color: #10251c;
   background: #b8e36a;
+}
+
+/* Dark-mode surface overrides: `forest` flips to warm off-white for text,
+   so brand-green fills and literal white surfaces are pinned back here. */
+.dark .bg-forest {
+  background-color: #173b2b;
+}
+
+.dark .bg-deep {
+  background-color: #0b1913;
+}
+
+.dark .bg-white {
+  background-color: #12261d;
+}
+
+.dark .bg-white\/70 {
+  background-color: rgb(18 38 29 / 0.7);
+}
+
+.dark .bg-white\/95 {
+  background-color: rgb(18 38 29 / 0.95);
+}
+
+.dark .bg-lime.text-forest,
+.dark .bg-lime\/50.text-forest {
+  color: #173b2b;
+}
+
+.dark .hover\:bg-deep:hover {
+  background-color: #0b1913;
+}
+
+.dark input.bg-white,
+.dark select.bg-white,
+.dark textarea.bg-white {
+  background-color: #0d2119;
+}
+
+.dark ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #2a4a38;
+  border-radius: 8px;
+  border: 2px solid #0b1913;
 }

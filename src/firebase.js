@@ -1,6 +1,4 @@
 import { initializeApp } from "firebase/app";
-import { getFirestore } from "firebase/firestore";
-import { getAI, GoogleAIBackend } from "firebase/ai";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -16,7 +14,5 @@ const isConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
 
 const app = isConfigured ? initializeApp(firebaseConfig) : null;
 
-export const db = app ? getFirestore(app) : null;
-export const aiLogic = app ? getAI(app, { backend: new GoogleAIBackend() }) : null;
 export const isFirebaseReady = isConfigured;
 export default app;
