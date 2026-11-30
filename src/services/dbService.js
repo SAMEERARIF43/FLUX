@@ -1,13 +1,4 @@
-import { db, isFirebaseReady } from '../firebase'
-import {
-  collection,
-  doc,
-  setDoc,
-  addDoc,
-  getDoc,
-  getDocs,
-  serverTimestamp,
-} from 'firebase/firestore'
+import { isFirebaseReady } from '../firebase'
 import { PRODUCT_CATALOG } from './catalog'
 import { SEED_SHOPS } from './seedData'
 
@@ -27,6 +18,7 @@ function fsCall(promise, label) {
 
 // Keep the old export name so existing imports don't break.
 export const MOCK_SHOPS = SEED_SHOPS
+const loadFirestore = () => import('../firebaseFirestore')
 
 const FALLBACK_STATS = { diseasesCount: 12, revenuePKR: 45000 }
 
@@ -67,6 +59,7 @@ export async function getShops() {
     return SEED_SHOPS.map(normalizeShop)
   }
   try {
+    const { db, collection, getDocs } = await loadFirestore()
     const snap = await fsCall(getDocs(collection(db, 'shops')), 'getShops')
     if (snap.empty) return SEED_SHOPS.map(normalizeShop)
     return snap.docs.map((d) => normalizeShop({ id: d.id, ...d.data() }))
@@ -84,6 +77,7 @@ export async function saveDiagnosis(d) {
     return { ok: true, id: mockId('mock-signal'), ...d }
   }
   try {
+    const { db, addDoc, collection, serverTimestamp } = await loadFirestore()
     const ref = await fsCall(addDoc(collection(db, 'demand_signals'), {
       ...d,
       createdAt: serverTimestamp(),
@@ -103,6 +97,7 @@ export async function saveBillScan(b) {
     return { ok: true, id: mockId('mock-bill'), ...b }
   }
   try {
+    const { db, collection, doc, getDoc, getDocs, setDoc } = await loadFirestore()
     const shopsSnap = await fsCall(getDocs(collection(db, 'shops')), 'saveBillScan.shops')
     const shopId = b.shopId || b.shop?.shopId || shopsSnap.docs[0]?.id
     if (!shopId) return { ok: false, id: mockId('mock-bill'), ...b }
@@ -183,6 +178,7 @@ export async function getLiveStats() {
     return FALLBACK_STATS
   }
   try {
+    const { db, collection, getDocs } = await loadFirestore()
     const snap = await fsCall(getDocs(collection(db, 'demand_signals')), 'getLiveStats')
     // Empty collection (fresh/misconfigured DB) -> demo fallback stats.
     if (snap.empty) return FALLBACK_STATS

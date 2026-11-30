@@ -1,3 +1,14 @@
+import { useEffect, useState } from "react";
+
+const THEME_KEY = "smartgrow-theme";
+
+function initialDark() {
+  if (typeof document === "undefined") return false;
+  const stored = localStorage.getItem(THEME_KEY);
+  if (stored) return stored === "dark";
+  return matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export default function Navbar({
   activeTab,
   setActiveTab,
@@ -5,6 +16,13 @@ export default function Navbar({
   setDistrict,
   districts,
 }) {
+  const [dark, setDark] = useState(initialDark);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+  }, [dark]);
+
   const tabs = [
     { id: "farmer", label: "Farmer" },
     { id: "shopkeeper", label: "Shopkeeper" },
@@ -40,6 +58,25 @@ export default function Navbar({
               ))}
             </select>
           </label>
+
+          <button
+            type="button"
+            onClick={() => setDark((value) => !value)}
+            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-pressed={dark}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-sage bg-white text-forest transition-colors duration-200 hover:bg-sage/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+          >
+            {dark ? (
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+                <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            )}
+          </button>
 
           <nav
             aria-label="Choose your role"
