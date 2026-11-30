@@ -1,5 +1,4 @@
 import { useState } from "react";
-import AssistantBar from "./components/AssistantBar";
 import FarmerAI from "./pages/FarmerAI";
 import Navbar from "./components/Navbar";
 import FounderAI from "./pages/FounderAI";
@@ -26,8 +25,6 @@ export default function App() {
         {activeTab === "shopkeeper" && <ShopkeeperAI district={district} />}
         {activeTab === "founder" && <FounderAI district={district} />}
       </main>
-
-      <AssistantBar district={district} />
     </div>
   );
 }
