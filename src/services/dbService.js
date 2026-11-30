@@ -1,111 +1,147 @@
+import { initializeApp } from 'firebase/app'
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  addDoc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+} from 'firebase/firestore'
+import { db, isFirebaseReady } from '../firebase'
 import { PRODUCT_CATALOG } from './catalog'
+import { SEED_SHOPS } from './seedData'
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export const MOCK_SHOPS = [
-  {
-    id: 'shop-1',
-    name: 'GreenFields Agri Store',
-    town: 'Peshawar',
-    lat: 34.0151,
-    lng: 71.5249,
-    phone: '923001234567',
-    inventory: [
-      { product: 'Propiconazole 250 EC', qty: 12, unitPrice: 1450 },
-      { product: 'Mancozeb 75 WP', qty: 30, unitPrice: 1050 },
-      { product: 'Azoxystrobin + Propiconazole', qty: 6, unitPrice: 2100 },
-    ],
-    udhaar: [
-      { customer: 'Muhammad Ramzan', amountPKR: 42500 },
-      { customer: 'Abdul Rehman', amountPKR: 18300 },
-    ],
-  },
-  {
-    id: 'shop-2',
-    name: 'Barani Traders',
-    town: 'Charsadda',
-    lat: 34.1089,
-    lng: 71.728,
-    phone: '923007654321',
-    inventory: [
-      { product: 'Mancozeb 75 WP', qty: 20, unitPrice: 1050 },
-      { product: 'Emamectin Benzoate 5 SG', qty: 15, unitPrice: 850 },
-      { product: 'Imidacloprid 70 WG', qty: 10, unitPrice: 950 },
-    ],
-    udhaar: [{ customer: 'Sajid Khan', amountPKR: 9600 }],
-  },
-  {
-    id: 'shop-3',
-    name: 'Khyber Agri Centre',
-    town: 'Peshawar',
-    lat: 34.005,
-    lng: 71.56,
-    phone: '923125550101',
-    inventory: [
-      { product: 'Propiconazole 250 EC', qty: 8, unitPrice: 1500 },
-      { product: 'Chlorothalonil 75 WP', qty: 14, unitPrice: 1150 },
-      { product: 'Azoxystrobin + Propiconazole', qty: 4, unitPrice: 2200 },
-    ],
-    udhaar: [
-      { customer: 'Gul Nawaz', amountPKR: 27400 },
-      { customer: 'Farmers Co-op Swabi', amountPKR: 61000 },
-    ],
-  },
-  {
-    id: 'shop-4',
-    name: 'Swat Valley Supplies',
-    town: 'Mardan',
-    lat: 34.198,
-    lng: 72.04,
-    phone: '923335550202',
-    inventory: [
-      { product: 'Chlorothalonil 75 WP', qty: 18, unitPrice: 1100 },
-      { product: 'Mancozeb 75 WP', qty: 22, unitPrice: 1000 },
-      { product: 'Emamectin Benzoate 5 SG', qty: 9, unitPrice: 900 },
-    ],
-    udhaar: [{ customer: 'Naseer Ahmed', amountPKR: 15200 }],
-  },
-  {
-    id: 'shop-5',
-    name: 'Indus Agro Mart',
-    town: 'Charsadda',
-    lat: 34.12,
-    lng: 71.7,
-    phone: '923445550303',
-    inventory: [
-      { product: 'Propiconazole 250 EC', qty: 16, unitPrice: 1400 },
-      { product: 'Imidacloprid 70 WG', qty: 12, unitPrice: 900 },
-      { product: 'Chlorothalonil 75 WP', qty: 7, unitPrice: 1200 },
-    ],
-    udhaar: [
-      { customer: 'Bilal Hussain', amountPKR: 8800 },
-      { customer: 'Tajamul', amountPKR: 31900 },
-    ],
-  },
-]
+// Keep the old export name so existing imports don't break.
+export const MOCK_SHOPS = SEED_SHOPS
 
-// -> seeded shop array
+const FALLBACK_STATS = { diseasesCount: 12, revenuePKR: 45000 }
+
+function catalogUnitPrice(name) {
+  const product = PRODUCT_CATALOG.find(
+    (p) => p.name.toLowerCase() === String(name || '').toLowerCase(),
+  )
+  if (!product) return 0
+  const nums = product.priceRangePKR.match(/\d[\d,]*/g)?.map((n) => Number(n.replace(/,/g, '')))
+  if (!nums?.length) return 0
+  return nums.reduce((a, b) => a + b, 0) / nums.length
+}
+
+function mockId(prefix) {
+  return `${prefix}-${Date.now()}`
+}
+
+// -> seeded shop array (Firestore, falls back to local seed data)
 export async function getShops() {
-  await delay(300)
-  return MOCK_SHOPS
+  if (!isFirebaseReady) {
+    await delay(300)
+    return SEED_SHOPS
+  }
+  try {
+    const snap = await getDocs(collection(db, 'shops'))
+    if (snap.empty) return SEED_SHOPS
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+  } catch (err) {
+    console.error('[dbService] getShops failed, using seed data', err)
+    return SEED_SHOPS
+  }
 }
 
-// -> writes demand_signals
+// -> writes demand_signals (never throws)
 export async function saveDiagnosis(d) {
-  console.log('[dbService] saveDiagnosis', d)
-  await delay(200)
-  return { id: `mock-signal-${Date.now()}`, ...d }
+  if (!isFirebaseReady) {
+    console.log('[dbService] saveDiagnosis (mock)', d)
+    await delay(200)
+    return { id: mockId('mock-signal'), ...d }
+  }
+  try {
+    const ref = await addDoc(collection(db, 'demand_signals'), {
+      ...d,
+      createdAt: serverTimestamp(),
+    })
+    return { id: ref.id, ...d }
+  } catch (err) {
+    console.error('[dbService] saveDiagnosis failed', err)
+    return { id: mockId('mock-signal'), ...d }
+  }
 }
 
-// -> writes inventory/udhaar
+// -> updates shop inventory + appends udhaar (never throws)
 export async function saveBillScan(b) {
-  console.log('[dbService] saveBillScan', b)
-  await delay(200)
-  return { id: `mock-bill-${Date.now()}`, ...b }
+  if (!isFirebaseReady) {
+    console.log('[dbService] saveBillScan (mock)', b)
+    await delay(200)
+    return { id: mockId('mock-bill'), ...b }
+  }
+  try {
+    const shopsSnap = await getDocs(collection(db, 'shops'))
+    const shopId = b.shopId || shopsSnap.docs[0]?.id
+    if (!shopId) return { id: mockId('mock-bill'), ...b }
+
+    const shopRef = doc(db, 'shops', shopId)
+    const shopSnap = await getDoc(shopRef)
+    if (!shopSnap.exists()) return { id: mockId('mock-bill'), ...b }
+
+    const shop = shopSnap.data()
+    const inventory = (shop.inventory || []).map((i) => ({ ...i }))
+
+    for (const item of b.items || []) {
+      const name = String(item.name || '').toLowerCase()
+      const idx = inventory.findIndex((i) => {
+        const p = String(i.product || '').toLowerCase()
+        return p === name || p.includes(name) || name.includes(p)
+      })
+      if (idx >= 0) {
+        inventory[idx] = {
+          ...inventory[idx],
+          qty: (inventory[idx].qty || 0) + (item.qty || 1),
+          unitPrice: item.unitPrice ?? inventory[idx].unitPrice,
+        }
+      } else {
+        inventory.push({
+          product: item.name,
+          qty: item.qty || 1,
+          unitPrice: item.unitPrice ?? 0,
+        })
+      }
+    }
+
+    const udhaar = [...(shop.udhaar || [])]
+    if (b.udhaarEntry?.customer) {
+      udhaar.push({
+        customer: b.udhaarEntry.customer,
+        amountPKR: b.udhaarEntry.amountPKR ?? 0,
+        phone: b.shopPhone || shop.phone || null,
+        createdAt: new Date().toISOString(),
+      })
+    }
+
+    await setDoc(shopRef, { inventory, udhaar }, { merge: true })
+    return { id: mockId('bill'), ...b }
+  } catch (err) {
+    console.error('[dbService] saveBillScan failed', err)
+    return { id: mockId('mock-bill'), ...b }
+  }
 }
 
 // -> { diseasesCount, revenuePKR }
 export async function getLiveStats() {
-  await delay(300)
-  return { diseasesCount: 12, revenuePKR: 45000 }
+  if (!isFirebaseReady) {
+    await delay(300)
+    return FALLBACK_STATS
+  }
+  try {
+    const snap = await getDocs(collection(db, 'demand_signals'))
+    let revenuePKR = 0
+    snap.forEach((d) => {
+      revenuePKR += catalogUnitPrice(d.data().product)
+    })
+    return { diseasesCount: snap.size, revenuePKR }
+  } catch (err) {
+    console.error('[dbService] getLiveStats failed', err)
+    return FALLBACK_STATS
+  }
 }
