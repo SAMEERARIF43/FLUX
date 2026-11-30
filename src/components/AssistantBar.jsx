@@ -2,7 +2,7 @@ import { useState } from "react";
 
 const COPY = {
   EN: {
-    label: "Ask your local assistant",
+    label: "Field assistant",
     prompt: "Ask about crops, stock, or local demand…",
     send: "Ask",
     response: (district, question) =>
@@ -11,7 +11,7 @@ const COPY = {
       }`,
   },
   UR: {
-    label: "اپنے مقامی معاون سے پوچھیں",
+    label: "مقامی معاون",
     prompt: "فصل، اسٹاک یا مقامی طلب کے بارے میں پوچھیں…",
     send: "پوچھیں",
     response: (district, question) =>
@@ -20,7 +20,7 @@ const COPY = {
       }`,
   },
   PS: {
-    label: "له خپل ځايي مرستیال څخه وپوښتئ",
+    label: "ځايي مرستیال",
     prompt: "د فصل، زېرمتون یا ځايي غوښتنې په اړه وپوښتئ…",
     send: "پوښتنه",
     response: (district, question) =>
@@ -42,52 +42,63 @@ export default function AssistantBar({ district }) {
   }
 
   return (
-    <aside className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6 sm:pb-5">
-      <div className="mx-auto max-w-5xl rounded-2xl border border-sage bg-white/95 p-3 shadow-[0_12px_40px_rgba(16,37,28,0.16)] backdrop-blur sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-forest">{copy.label}</p>
-            <p className="mt-0.5 text-xs text-deep/60">
-              {district} district · SmartGrow field guide
-            </p>
+    <aside className="fixed inset-x-0 bottom-0 z-30 px-3 pb-3 sm:px-6 sm:pb-4">
+      <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-sage bg-white shadow-[0_10px_36px_rgba(16,37,28,0.14)]">
+        {answer && (
+          <div className="border-b border-sage/80 bg-canvas/70 px-4 py-3">
+            <div className="flex items-start justify-between gap-3">
+              <p
+                aria-live="polite"
+                dir={language !== "EN" ? "rtl" : "ltr"}
+                lang={language === "UR" ? "ur" : language === "PS" ? "ps" : "en"}
+                className="text-sm leading-6 text-deep/85"
+              >
+                {answer}
+              </p>
+              <button
+                type="button"
+                onClick={() => setAnswer("")}
+                aria-label="Dismiss reply"
+                className="shrink-0 rounded-md p-1 text-deep/45 transition-colors hover:bg-sage hover:text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+              >
+                <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" aria-hidden="true">
+                  <path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+              </button>
+            </div>
           </div>
-          <div className="flex rounded-lg bg-canvas p-1" role="group" aria-label="Assistant language">
+        )}
+        <form onSubmit={handleSubmit} className="flex items-center gap-2 px-3 py-2.5">
+          <label className="sr-only" htmlFor="assistant-question">{copy.label} · {copy.prompt}</label>
+          <div className="flex shrink-0 rounded-lg bg-canvas p-0.5" role="group" aria-label="Assistant language">
             {Object.keys(COPY).map((code) => (
               <button
                 key={code}
                 type="button"
                 onClick={() => setLanguage(code)}
                 aria-pressed={language === code}
-                className={`min-h-9 min-w-11 rounded-md px-2 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
-                  language === code ? "bg-forest text-white" : "text-deep/65 hover:bg-sage"
+                className={`min-h-8 min-w-9 rounded-md px-1.5 font-mono text-[11px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest ${
+                  language === code ? "bg-forest text-white" : "text-deep/60 hover:bg-sage"
                 }`}
               >
                 {code}
               </button>
             ))}
           </div>
-        </div>
-        <form onSubmit={handleSubmit} className="mt-3 flex gap-2">
-          <label className="sr-only" htmlFor="assistant-question">{copy.prompt}</label>
           <input
             id="assistant-question"
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
             placeholder={copy.prompt}
-            className="min-w-0 flex-1 rounded-xl border border-sage bg-canvas px-3 py-2.5 text-sm text-deep outline-none placeholder:text-deep/45 focus:border-forest focus:ring-2 focus:ring-lime"
+            className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-deep outline-none placeholder:text-deep/45"
           />
           <button
             type="submit"
-            className="min-h-11 rounded-xl bg-lime px-4 text-sm font-bold text-forest transition-colors hover:bg-lime/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            className="shrink-0 rounded-lg bg-forest px-3.5 py-2 text-xs font-bold text-white transition-colors duration-200 hover:bg-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
           >
             {copy.send}
           </button>
         </form>
-        {answer && (
-          <p aria-live="polite" className="mt-2 text-sm leading-5 text-deep/80">
-            {answer}
-          </p>
-        )}
       </div>
     </aside>
   );

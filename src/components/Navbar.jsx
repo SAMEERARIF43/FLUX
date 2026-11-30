@@ -15,14 +15,14 @@ export default function Navbar({
     <header className="sticky top-0 z-20 border-b border-sage bg-canvas/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
         <div className="flex items-center gap-2">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest text-sm font-bold tracking-wide text-lime">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-forest font-mono text-sm font-semibold tracking-wide text-lime">
             SG
           </div>
           <div>
             <h1 className="text-base font-bold leading-tight text-forest">
               SmartGrow AI
             </h1>
-            <p className="text-xs text-deep/60">Agri-Commerce OS · KP</p>
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-deep/55">Agri-Commerce OS · KP</p>
           </div>
         </div>
 
@@ -51,7 +51,7 @@ export default function Navbar({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-pressed={activeTab === tab.id}
-                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
+                className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest ${
                   activeTab === tab.id
                     ? "bg-lime text-forest shadow-sm"
                     : "text-deep/65 hover:bg-sage/60 hover:text-forest"

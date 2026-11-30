@@ -180,40 +180,44 @@ export default function ShopkeeperAI({ district }) {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 rounded-3xl border border-sage bg-white p-6 shadow-sm sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">Shopkeeper workspace · {district}</p>
-          <h2 className="mt-2 text-2xl font-bold tracking-tight text-forest sm:text-3xl">
-            Your shop, at a glance.
+          <h2 className="mt-1 text-2xl font-bold tracking-tight text-forest sm:text-3xl">
+            {activeShop?.name || "Your shop, at a glance."}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-deep/70">
-            Review supplier bills, keep stock current, and send thoughtful udhaar reminders.
+            {district} · Review supplier bills, keep stock current, and send thoughtful udhaar reminders.
           </p>
         </div>
         <div className="rounded-2xl bg-sage/60 px-4 py-3">
-          <p className="text-xs font-semibold text-deep/60">Selected shop</p>
-          <p className="mt-1 font-bold text-forest">{activeShop?.name || "Loading shop…"}</p>
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-deep/55">Shop ID</p>
+          <p className="mt-1 font-mono text-sm font-semibold text-forest">{activeShop?.shopId || "—"}</p>
         </div>
       </header>
 
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>}
 
-      <section aria-label="Shop performance" className="grid gap-4 sm:grid-cols-3">
-        {[
-          { label: "Total stock value", value: formatPKR(inventoryValue), detail: "Based on current inventory" },
-          { label: "Pending udhaar", value: formatPKR(pendingUdhaar), detail: "Awaiting collection" },
-          { label: "Active crop alerts", value: stats?.diseasesCount ?? "—", detail: "Across the local network" },
-        ].map((metric) => (
-          <article key={metric.label} className="rounded-2xl border border-sage bg-white p-5 shadow-sm">
-            <p className="text-sm font-semibold text-deep/65">{metric.label}</p>
-            <p className="mt-3 text-2xl font-bold tracking-tight text-forest">{metric.value}</p>
-            <p className="mt-1 text-xs text-deep/55">{metric.detail}</p>
-          </article>
-        ))}
+      <section aria-label="Shop performance" className="overflow-hidden rounded-2xl border border-forest/10 bg-white">
+        <dl className="grid divide-y divide-forest/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[
+            { label: "Stock value", value: formatPKR(inventoryValue), detail: "current inventory" },
+            { label: "Pending udhaar", value: formatPKR(pendingUdhaar), detail: "awaiting collection" },
+            { label: "Crop alerts", value: stats?.diseasesCount ?? "—", detail: "local network" },
+          ].map((metric) => (
+            <div key={metric.label} className="px-5 py-4">
+              <dt className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-deep/50">
+                {metric.label}
+              </dt>
+              <dd className="mt-1.5 font-mono text-xl font-semibold tracking-tight text-forest">
+                {metric.value}
+              </dd>
+              <dd className="mt-0.5 text-[11px] text-deep/50">{metric.detail}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
         <article className="rounded-3xl border border-sage bg-white p-5 shadow-sm sm:p-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">01 · Supplier invoice</p>
-          <h3 className="mt-2 text-lg font-bold text-forest">Scan and review a bill</h3>
+          <h3 className="text-lg font-bold text-forest">Scan and review a bill</h3>
           <p className="mt-1 text-sm leading-5 text-deep/65">
             OCR results stay in review until you confirm them.
           </p>
@@ -257,58 +261,67 @@ export default function ShopkeeperAI({ district }) {
           )}
 
           {reviewDraft && !loading && (
-            <form onSubmit={saveReview} className="mt-5 space-y-4 rounded-2xl border border-sage bg-canvas p-4">
+            <form onSubmit={saveReview} className="mt-5 overflow-hidden rounded-2xl border border-forest/15 bg-white">
+              <div className="flex items-center justify-between border-b border-dashed border-forest/20 bg-canvas/70 px-4 py-2.5">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-forest/70">
+                  Bill review · verify before saving
+                </p>
+                <p className="font-mono text-[11px] text-deep/50">{reviewDraft.supplier}</p>
+              </div>
+              <div className="space-y-4 p-4">
               <div>
-                <h4 className="font-bold text-forest">Review extracted details</h4>
-                <label className="mt-3 block text-xs font-semibold text-deep/65" htmlFor="supplier-name">Supplier</label>
+                <label className="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-deep/55" htmlFor="supplier-name">Supplier</label>
                 <input
                   id="supplier-name"
                   value={reviewDraft.supplier}
                   onChange={(event) => setReviewDraft({ ...reviewDraft, supplier: event.target.value })}
-                  className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-3 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime"
+                  className="min-h-10 w-full rounded-lg border border-sage bg-canvas px-3 font-mono text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime"
                 />
               </div>
               <div className="space-y-3">
                 {reviewDraft.items.map((item, index) => (
-                  <fieldset key={`${item.name}-${index}`} className="grid gap-2 rounded-xl border border-sage bg-white p-3 sm:grid-cols-[minmax(0,1fr)_90px_120px]">
+                  <fieldset key={`${item.name}-${index}`} className="grid gap-2 rounded-xl border border-sage/80 bg-canvas/50 p-3 sm:grid-cols-[minmax(0,1fr)_5.5rem_7.5rem]">
                     <legend className="sr-only">Bill item {index + 1}</legend>
                     <label className="text-xs font-semibold text-deep/65">
                       Product
-                      <input value={item.name} onChange={(event) => updateItem(index, "name", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                      <input value={item.name} onChange={(event) => updateItem(index, "name", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                     </label>
                     <label className="text-xs font-semibold text-deep/65">
                       Qty
-                      <input type="number" min="0.01" step="any" value={item.qty} onChange={(event) => updateItem(index, "qty", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                      <input type="number" min="0.01" step="any" value={item.qty} onChange={(event) => updateItem(index, "qty", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 font-mono text-sm tabular-nums text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                     </label>
                     <label className="text-xs font-semibold text-deep/65">
                       Unit PKR
-                      <input type="number" min="0" step="any" value={item.unitPrice} onChange={(event) => updateItem(index, "unitPrice", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                      <input type="number" min="0" step="any" value={item.unitPrice} onChange={(event) => updateItem(index, "unitPrice", event.target.value)} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 font-mono text-sm tabular-nums text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                     </label>
                   </fieldset>
                 ))}
               </div>
               {reviewDraft.udhaarEntry && (
-                <fieldset className="grid gap-2 rounded-xl border border-sage bg-white p-3 sm:grid-cols-2">
-                  <legend className="px-1 text-xs font-bold text-forest">Udhaar entry (optional)</legend>
+                <fieldset className="grid gap-2 rounded-xl border border-amber-200/70 bg-amber-50/50 p-3 sm:grid-cols-2">
+                  <legend className="px-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-800">Udhaar entry · credit</legend>
                   <label className="text-xs font-semibold text-deep/65">
                     Customer
-                    <input value={reviewDraft.udhaarEntry.customer} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, customer: event.target.value } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                    <input value={reviewDraft.udhaarEntry.customer} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, customer: event.target.value } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                   </label>
                   <label className="text-xs font-semibold text-deep/65">
                     Amount PKR
-                    <input type="number" min="0" step="any" value={reviewDraft.udhaarEntry.amountPKR} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, amountPKR: Number(event.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                    <input type="number" min="0" step="any" value={reviewDraft.udhaarEntry.amountPKR} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, amountPKR: Number(event.target.value) } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 font-mono text-sm tabular-nums text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                   </label>
                   <label className="text-xs font-semibold text-deep/65 sm:col-span-2">
                     Customer phone
-                    <input type="tel" value={reviewDraft.udhaarEntry.phone} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, phone: event.target.value } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage px-2.5 text-sm text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
+                    <input type="tel" value={reviewDraft.udhaarEntry.phone} onChange={(event) => setReviewDraft({ ...reviewDraft, udhaarEntry: { ...reviewDraft.udhaarEntry, phone: event.target.value } })} className="mt-1 min-h-10 w-full rounded-lg border border-sage bg-white px-2.5 font-mono text-sm tabular-nums text-deep outline-none focus:border-forest focus:ring-2 focus:ring-lime" />
                   </label>
                 </fieldset>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sage pt-3">
-                <p className="text-sm font-semibold text-forest">Bill total: {formatPKR(billTotal)}</p>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-forest/20 bg-canvas/70 px-4 py-3">
+                <p className="font-mono text-sm font-semibold text-forest">
+                  Bill total · <span className="tabular-nums">{formatPKR(billTotal)}</span>
+                </p>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setReviewDraft(null)} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-deep/65 hover:bg-sage/60">Cancel</button>
-                  <button type="submit" disabled={saving} className="min-h-10 rounded-lg bg-lime px-4 text-sm font-bold text-forest hover:bg-lime/80 disabled:opacity-60">
+                  <button type="button" onClick={() => setReviewDraft(null)} className="min-h-10 rounded-lg px-3 text-sm font-semibold text-deep/65 transition-colors hover:bg-sage/60">Cancel</button>
+                  <button type="submit" disabled={saving} className="min-h-10 rounded-lg bg-lime px-4 text-sm font-bold text-forest transition-colors duration-200 hover:bg-lime/80 disabled:opacity-60">
                     {saving ? "Saving…" : "Confirm & save"}
                   </button>
                 </div>
@@ -317,37 +330,39 @@ export default function ShopkeeperAI({ district }) {
           )}
         </article>
 
-        <article className="rounded-3xl border border-sage bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+        <article className="overflow-hidden rounded-3xl border border-sage bg-white shadow-sm sm:rounded-2xl">
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-forest/10 px-5 pb-4 pt-5 sm:px-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">02 · Customer credit</p>
-              <h3 className="mt-2 text-lg font-bold text-forest">Udhaar ledger</h3>
+              <h3 className="text-lg font-bold text-forest">Udhaar ledger</h3>
+              <p className="mt-0.5 text-xs text-deep/55">Khata · credit outstanding</p>
             </div>
-            <p className="rounded-full bg-sage/65 px-3 py-1.5 text-xs font-bold text-forest">
-              Pending · {formatPKR(pendingUdhaar)}
+            <p className="rounded-full bg-sage/70 px-3 py-1 font-mono text-[11px] font-semibold text-forest">
+              Pending · <span className="tabular-nums">{formatPKR(pendingUdhaar)}</span>
             </p>
           </div>
-          <div className="mt-4 space-y-3">
+          <div className="divide-y divide-forest/10">
             {(activeShop?.udhaar || []).map((entry, index) => (
-              <div key={`${entry.customer}-${index}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sage bg-canvas p-3">
-                <div>
-                  <p className="font-semibold text-forest">{entry.customer}</p>
-                  <p className="mt-0.5 text-sm text-deep/65">{formatPKR(entry.amountPKR)} · {entry.status || "Pending"}</p>
+              <div key={`${entry.customer}-${index}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-forest">{entry.customer}</p>
+                  <p className="mt-0.5 font-mono text-xs tabular-nums text-deep/60">
+                    {formatPKR(entry.amountPKR)} · {entry.status || "Pending"}
+                  </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => prepareReminder(entry)}
-                  className="min-h-10 rounded-lg border border-forest/15 bg-white px-3 text-xs font-bold text-forest transition-colors hover:bg-sage focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+                  className="min-h-10 shrink-0 rounded-lg border border-forest/15 bg-white px-3 font-mono text-[11px] font-semibold uppercase tracking-wide text-forest transition-colors duration-200 hover:bg-sage/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
                 >
-                  Review reminder
+                  Remind
                 </button>
               </div>
             ))}
-            {!activeShop?.udhaar?.length && <p className="rounded-xl bg-canvas px-4 py-5 text-sm text-deep/60">No udhaar entries for this shop yet.</p>}
+            {!activeShop?.udhaar?.length && <p className="px-5 py-6 text-sm text-deep/60 sm:px-6">No udhaar entries for this shop yet.</p>}
           </div>
 
           {reminder && (
-            <div className="mt-4 rounded-2xl border border-sage bg-sage/45 p-4">
+            <div className="mx-5 mb-5 mt-4 rounded-2xl border border-sage bg-sage/45 p-4 sm:mx-6">
               <h4 className="font-bold text-forest">WhatsApp reminder review</h4>
               <p className="mt-1 text-xs text-deep/65">To: {reminder.customer} · +{reminderPhone || "No valid phone number"}</p>
               <label htmlFor="reminder-message" className="sr-only">Edit WhatsApp reminder message</label>
@@ -375,36 +390,35 @@ export default function ShopkeeperAI({ district }) {
         </article>
       </section>
 
-      <section className="rounded-3xl border border-sage bg-white p-5 shadow-sm sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-2">
+      <section className="overflow-hidden rounded-3xl border border-sage bg-white shadow-sm sm:rounded-2xl">
+        <div className="flex flex-wrap items-end justify-between gap-2 border-b border-forest/10 px-5 pb-4 pt-5 sm:px-6">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">03 · Current stock</p>
-            <h3 className="mt-2 text-lg font-bold text-forest">Live inventory · {activeShop?.name || district}</h3>
+            <h3 className="text-lg font-bold text-forest">Live inventory</h3>
+            <p className="mt-0.5 text-xs text-deep/55">{activeShop?.name || district} · updates after bill review is confirmed</p>
           </div>
-          <p className="text-xs font-semibold text-deep/55">Changes appear after bill review is confirmed.</p>
         </div>
-        <div className="mt-4 overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="border-b border-sage text-xs uppercase tracking-wide text-deep/55">
+            <thead className="border-b border-forest/10 bg-canvas/60 font-mono text-[11px] uppercase tracking-[0.14em] text-deep/55">
               <tr>
-                <th scope="col" className="py-3 pr-4">Product</th>
-                <th scope="col" className="py-3 pr-4">Stock qty</th>
-                <th scope="col" className="py-3 pr-4">Unit price</th>
-                <th scope="col" className="py-3 text-right">Stock value</th>
+                <th scope="col" className="px-5 py-3 font-semibold sm:px-6">Product</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Qty</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Unit price</th>
+                <th scope="col" className="px-5 py-3 text-right font-semibold sm:px-6">Stock value</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-sage/70">
+            <tbody className="divide-y divide-forest/10">
               {(activeShop?.inventory || []).map((item) => (
-                <tr key={item.name}>
-                  <th scope="row" className="py-3 pr-4 font-semibold text-forest">{item.name}</th>
-                  <td className="py-3 pr-4 text-deep/75">{Number(item.qty).toLocaleString()}</td>
-                  <td className="py-3 pr-4 text-deep/75">{formatPKR(item.unitPrice)}</td>
-                  <td className="py-3 text-right font-semibold text-forest">{formatPKR(item.qty * item.unitPrice)}</td>
+                <tr key={item.name} className="transition-colors duration-200 hover:bg-canvas/50">
+                  <th scope="row" className="px-5 py-3 font-semibold text-forest sm:px-6">{item.name}</th>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-deep/75">{Number(item.qty).toLocaleString()}</td>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-deep/75">{formatPKR(item.unitPrice)}</td>
+                  <td className="px-5 py-3 text-right font-mono font-semibold tabular-nums text-forest sm:px-6">{formatPKR(item.qty * item.unitPrice)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!activeShop?.inventory?.length && <p className="py-5 text-sm text-deep/60">No inventory items are available for this shop.</p>}
+          {!activeShop?.inventory?.length && <p className="px-5 py-6 text-sm text-deep/60 sm:px-6">No inventory items are available for this shop.</p>}
         </div>
       </section>
     </div>

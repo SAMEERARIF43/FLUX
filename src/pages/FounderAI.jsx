@@ -84,10 +84,9 @@ export default function FounderAI({ district }) {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <section className="space-y-6">
         <header className="rounded-3xl border border-sage bg-white p-6 shadow-sm sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-forest/60">Founder workspace · {district}</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-forest sm:text-4xl">Turn local signals into growth.</h2>
+          <h2 className="text-3xl font-bold tracking-tight text-forest sm:text-4xl">Turn local signals into growth.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-deep/70">
-            Set a clear business goal and get a practical 30-day plan grounded in local market activity.
+            {district} market · Set a clear business goal and get a practical 30-day plan grounded in local shop activity.
           </p>
           <form onSubmit={createPlan} className="mt-6">
             <label htmlFor="business-goal" className="mb-2 block text-sm font-semibold text-forest">
@@ -129,14 +128,8 @@ export default function FounderAI({ district }) {
         {plan && !loading && (
           <>
             <section className="rounded-3xl border border-sage bg-white p-6 shadow-sm sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">Your next 30 days</p>
-                  <h3 className="mt-2 text-xl font-bold text-forest">A focused action plan</h3>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-deep/70">{plan.summary}</p>
-                </div>
-                <span className="rounded-full bg-sage px-3 py-1 text-xs font-bold text-forest">{district} market</span>
-              </div>
+              <h3 className="text-xl font-bold text-forest">Your next 30 days · {district}</h3>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-deep/70">{plan.summary}</p>
               <ol className="mt-6 space-y-3">
                 {plan.plan30Days.map((action, index) => (
                   <li key={`${index}-${action}`} className="flex gap-4 rounded-2xl bg-canvas p-4">
@@ -158,9 +151,9 @@ export default function FounderAI({ district }) {
               <section className="rounded-3xl border border-sage bg-sage/55 p-6 shadow-sm">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/65">Unit economics · PKR</p>
                 <dl className="mt-4 space-y-3 text-sm">
-                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Initial investment</dt><dd className="font-bold text-forest">{formatPKR(plan.unitEconomicsPKR.initialInvestment)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Projected monthly revenue</dt><dd className="font-bold text-forest">{formatPKR(plan.unitEconomicsPKR.projectedMonthlyRevenue)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Estimated monthly profit</dt><dd className="font-bold text-forest">{formatPKR(plan.unitEconomicsPKR.estimatedMonthlyProfit)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Initial investment</dt><dd className="font-mono font-semibold tabular-nums text-forest">{formatPKR(plan.unitEconomicsPKR.initialInvestment)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Projected monthly revenue</dt><dd className="font-mono font-semibold tabular-nums text-forest">{formatPKR(plan.unitEconomicsPKR.projectedMonthlyRevenue)}</dd></div>
+                  <div className="flex justify-between gap-3"><dt className="text-deep/70">Estimated monthly profit</dt><dd className="font-mono font-semibold tabular-nums text-forest">{formatPKR(plan.unitEconomicsPKR.estimatedMonthlyProfit)}</dd></div>
                 </dl>
                 <p className="mt-4 border-t border-forest/10 pt-3 text-xs leading-5 text-deep/65">
                   Forecast estimate only—not a guarantee. Validate costs, demand, and margins before investing.
@@ -171,26 +164,28 @@ export default function FounderAI({ district }) {
         )}
       </section>
 
-      <aside className="h-fit rounded-3xl border border-sage bg-sage/60 p-5 shadow-sm lg:sticky lg:top-28">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/65">Market pulse</p>
-        <h2 className="mt-2 text-xl font-bold text-forest">{district}</h2>
-        <p className="mt-1 text-sm text-deep/65">Live snapshot from the local shop network</p>
-        <div className="mt-5 space-y-3">
-          <div className="rounded-2xl bg-white/80 p-4">
-            <p className="text-xs font-semibold text-deep/60">Active crop alerts</p>
-            <p className="mt-1 text-2xl font-bold text-forest">{stats?.diseasesCount ?? "—"}</p>
-          </div>
-          <div className="rounded-2xl bg-white/80 p-4">
-            <p className="text-xs font-semibold text-deep/60">Tracked shop stock value</p>
-            <p className="mt-1 text-xl font-bold text-forest">{formatPKR(market.stockValue)}</p>
-          </div>
-          <div className="rounded-2xl bg-white/80 p-4">
-            <p className="text-xs font-semibold text-deep/60">Pending local udhaar</p>
-            <p className="mt-1 text-xl font-bold text-forest">{formatPKR(market.credit)}</p>
-          </div>
+      <aside className="h-fit overflow-hidden rounded-3xl border border-sage bg-sage/60 shadow-sm lg:sticky lg:top-28">
+        <div className="border-b border-forest/10 px-5 py-4">
+          <h2 className="text-lg font-bold text-forest">District demand pulse</h2>
+          <p className="mt-0.5 text-xs text-deep/60">{district} · live snapshot from the shop network</p>
         </div>
-        <p className="mt-4 text-xs leading-5 text-deep/60">
-          {market.shopCount} shop{market.shopCount === 1 ? "" : "s"} represented · Updated from saved demo data
+        <dl className="divide-y divide-forest/10">
+          {[
+            { label: "Crop alerts", value: stats?.diseasesCount ?? "—", detail: "active signals" },
+            { label: "Stock value", value: formatPKR(market.stockValue), detail: `${market.shopCount} shop${market.shopCount === 1 ? "" : "s"} tracked` },
+            { label: "Pending udhaar", value: formatPKR(market.credit), detail: "awaiting collection" },
+          ].map((metric) => (
+            <div key={metric.label} className="flex items-baseline justify-between gap-3 px-5 py-3.5">
+              <dt className="text-xs font-semibold text-deep/65">{metric.label}</dt>
+              <dd className="text-right">
+                <span className="font-mono text-base font-semibold tabular-nums text-forest">{metric.value}</span>
+                <span className="ml-2 font-mono text-[10px] uppercase tracking-wide text-deep/45">{metric.detail}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="border-t border-forest/10 px-5 py-3 font-mono text-[11px] text-deep/55">
+          Updated from saved demo data
         </p>
       </aside>
     </div>
