@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="420" viewBox="0 0 640 420" role="img" aria-labelledby="title description">
+  <title id="title">Sample wholesale bill</title>
+  <desc id="description">An example supplier invoice for fertilizer and crop treatment.</desc>
+  <rect width="640" height="420" rx="28" fill="#F5F8F3"/>
+  <rect x="76" y="34" width="488" height="352" rx="18" fill="#fff" stroke="#DDEBD8" stroke-width="3"/>
+  <path d="M108 88h424" stroke="#DDEBD8" stroke-width="3"/>
+  <text x="112" y="70" fill="#173B2B" font-family="Arial, sans-serif" font-size="24" font-weight="700">KHYBER AGRI WHOLESALE</text>
+  <text x="112" y="119" fill="#10251C" font-family="Arial, sans-serif" font-size="15">Invoice # 1042 · Peshawar</text>
+  <text x="112" y="165" fill="#173B2B" font-family="Arial, sans-serif" font-size="15" font-weight="700">ITEM</text>
+  <text x="390" y="165" fill="#173B2B" font-family="Arial, sans-serif" font-size="15" font-weight="700">QTY</text>
+  <text x="466" y="165" fill="#173B2B" font-family="Arial, sans-serif" font-size="15" font-weight="700">PRICE</text>
+  <path d="M108 178h424M108 230h424M108 282h424" stroke="#DDEBD8" stroke-width="2"/>
+  <text x="112" y="211" fill="#10251C" font-family="Arial, sans-serif" font-size="16">Sona Urea (50kg Bag)</text>
+  <text x="394" y="211" fill="#10251C" font-family="Arial, sans-serif" font-size="16">4</text>
+  <text x="466" y="211" fill="#10251C" font-family="Arial, sans-serif" font-size="16">4,600</text>
+  <text x="112" y="263" fill="#10251C" font-family="Arial, sans-serif" font-size="16">Propiconazole (250ml)</text>
+  <text x="394" y="263" fill="#10251C" font-family="Arial, sans-serif" font-size="16">6</text>
+  <text x="466" y="263" fill="#10251C" font-family="Arial, sans-serif" font-size="16">1,850</text>
+  <text x="112" y="326" fill="#173B2B" font-family="Arial, sans-serif" font-size="16" font-weight="700">Example image · OCR details are editable before saving</text>
+  <rect x="108" y="344" width="424" height="22" rx="11" fill="#B8E36A"/>
+</svg>
