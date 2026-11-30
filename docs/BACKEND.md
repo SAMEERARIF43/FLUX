@@ -67,12 +67,16 @@ Typical duration: **3–8s**.
 {
   "summary": "FLUX connects smallholder farmers...",
   "topOpportunity": "Agri-input shops lose 15-25% revenue...",
-  "unitEconomicsPKR": "Revenue PKR 18,000/shop/mo, margin 35%, CAC PKR 500, LTV PKR 54,000",
+  "unitEconomicsPKR": {
+    "initialInvestment": 200000,
+    "projectedMonthlyRevenue": 310000,
+    "estimatedMonthlyProfit": 68000
+  },
   "plan30Days": ["Week 1: ...", "Week 2: ...", "Week 3: ...", "Week 4: ..."]
 }
 ```
 
-- `unitEconomicsPKR` is a **string** (not an object).
+- `unitEconomicsPKR` is an **object** with three numeric PKR fields.
 - `plan30Days` is always exactly 4 strings.
 - Pass live stats from `getLiveStats()`: `generateBusinessPlan(goal, await getLiveStats())`.
 
@@ -92,11 +96,15 @@ unavailable/empty** — the UI works either way.
     "lat": 34.0151,
     "lng": 71.5249,
     "phone": "923001234567",
-    "inventory": [{ "product": "Propiconazole 250 EC", "qty": 12, "unitPrice": 1450 }],
-    "udhaar": [{ "customer": "Muhammad Ramzan", "amountPKR": 42500 }]
+    "inventory": [{ "product": "Propiconazole 250 EC", "name": "Propiconazole 250 EC", "qty": 12, "unitPrice": 1450 }],
+    "udhaar": [{ "customer": "Muhammad Ramzan", "amountPKR": 42500, "phone": "923001112233", "status": "Pending" }]
   }
 ]
 ```
+
+Every shop also carries a `shopId` alias of `id`, and every inventory item
+carries both `product` (catalog name) and `name` (display name) — use whichever
+your component already reads.
 
 `phone` is digits-only with country code (`92…`) — feed straight into
 `whatsappLink()`.
@@ -110,16 +118,18 @@ with `qty > 0`. Each shop gains a `match` field:
 { "...shop fields...", "match": { "qty": 12, "unitPrice": 1450 } }
 ```
 
-### `saveDiagnosis(d: object) -> Promise<{ id, ...d }>`
+### `saveDiagnosis(d: object) -> Promise<{ ok, id, ...d }>`
 
-Writes to Firestore `demand_signals`. **Never throws** — on failure it logs and
-resolves with a mock id, so call it fire-and-forget after showing results.
+Writes to Firestore `demand_signals`. **Never throws** — resolves with
+`ok: true` on success, `ok: false` on failure. Check `result.ok` before
+showing a success state.
 
-### `saveBillScan(b: object) -> Promise<{ id, ...b }>`
+### `saveBillScan(b: object) -> Promise<{ ok, id, ...b }>`
 
-Updates the current shop's `inventory` (qty += for matching items, new rows
-for unknown products) and appends `b.udhaarEntry` to the shop's `udhaar` array
-(with `phone`). Uses `b.shopId` or the first shop. **Never throws.**
+Updates the shop's `inventory` (qty += for matching items, new rows for unknown
+products) and appends `b.udhaarEntry` to the shop's `udhaar` array (with `phone`
++ `status: "Pending"`). Uses `b.shopId` (or `b.shop.shopId`) or the first shop.
+**Never throws** — check `result.ok`.
 
 ```js
 await saveBillScan({

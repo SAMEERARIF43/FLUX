@@ -12,8 +12,8 @@ export const SEED_SHOPS = [
       { product: 'Azoxystrobin + Propiconazole', qty: 6, unitPrice: 2100 },
     ],
     udhaar: [
-      { customer: 'Muhammad Ramzan', amountPKR: 42500 },
-      { customer: 'Abdul Rehman', amountPKR: 18300 },
+      { customer: 'Muhammad Ramzan', amountPKR: 42500, phone: '923001112233', status: 'Pending' },
+      { customer: 'Abdul Rehman', amountPKR: 18300, phone: '923347778899', status: 'Pending' },
     ],
   },
   {
@@ -28,7 +28,7 @@ export const SEED_SHOPS = [
       { product: 'Emamectin Benzoate 5 SG', qty: 15, unitPrice: 850 },
       { product: 'Imidacloprid 70 WG', qty: 10, unitPrice: 950 },
     ],
-    udhaar: [{ customer: 'Sajid Khan', amountPKR: 9600 }],
+    udhaar: [{ customer: 'Sajid Khan', amountPKR: 9600, phone: '923215556677', status: 'Pending' }],
   },
   {
     id: 'shop-3',
@@ -43,8 +43,8 @@ export const SEED_SHOPS = [
       { product: 'Azoxystrobin + Propiconazole', qty: 4, unitPrice: 2200 },
     ],
     udhaar: [
-      { customer: 'Gul Nawaz', amountPKR: 27400 },
-      { customer: 'Farmers Co-op Swabi', amountPKR: 61000 },
+      { customer: 'Gul Nawaz', amountPKR: 27400, phone: '923301234567', status: 'Pending' },
+      { customer: 'Farmers Co-op Swabi', amountPKR: 61000, phone: '923456789012', status: 'Pending' },
     ],
   },
   {
@@ -59,7 +59,7 @@ export const SEED_SHOPS = [
       { product: 'Mancozeb 75 WP', qty: 22, unitPrice: 1000 },
       { product: 'Emamectin Benzoate 5 SG', qty: 9, unitPrice: 900 },
     ],
-    udhaar: [{ customer: 'Naseer Ahmed', amountPKR: 15200 }],
+    udhaar: [{ customer: 'Naseer Ahmed', amountPKR: 15200, phone: '923334455667', status: 'Pending' }],
   },
   {
     id: 'shop-5',
@@ -74,8 +74,8 @@ export const SEED_SHOPS = [
       { product: 'Chlorothalonil 75 WP', qty: 7, unitPrice: 1200 },
     ],
     udhaar: [
-      { customer: 'Bilal Hussain', amountPKR: 8800 },
-      { customer: 'Tajamul', amountPKR: 31900 },
+      { customer: 'Bilal Hussain', amountPKR: 8800, phone: '923298765432', status: 'Pending' },
+      { customer: 'Tajamul', amountPKR: 31900, phone: '923176543210', status: 'Pending' },
     ],
   },
 ]

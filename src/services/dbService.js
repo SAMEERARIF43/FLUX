@@ -34,19 +34,35 @@ function mockId(prefix) {
   return `${prefix}-${Date.now()}`
 }
 
+// Normalize a shop doc for the UI: expose both `id`/`shopId`, and give each
+// inventory item both `product` (catalog name) and `name` (display name).
+function normalizeShop(shop) {
+  const id = shop.id ?? shop.shopId
+  return {
+    ...shop,
+    id,
+    shopId: id,
+    inventory: (shop.inventory || []).map((i) => ({
+      ...i,
+      product: i.product ?? i.name,
+      name: i.name ?? i.product,
+    })),
+  }
+}
+
 // -> seeded shop array (Firestore, falls back to local seed data)
 export async function getShops() {
   if (!isFirebaseReady) {
     await delay(300)
-    return SEED_SHOPS
+    return SEED_SHOPS.map(normalizeShop)
   }
   try {
     const snap = await getDocs(collection(db, 'shops'))
-    if (snap.empty) return SEED_SHOPS
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    if (snap.empty) return SEED_SHOPS.map(normalizeShop)
+    return snap.docs.map((d) => normalizeShop({ id: d.id, ...d.data() }))
   } catch (err) {
     console.error('[dbService] getShops failed, using seed data', err)
-    return SEED_SHOPS
+    return SEED_SHOPS.map(normalizeShop)
   }
 }
 
@@ -55,17 +71,17 @@ export async function saveDiagnosis(d) {
   if (!isFirebaseReady) {
     console.log('[dbService] saveDiagnosis (mock)', d)
     await delay(200)
-    return { id: mockId('mock-signal'), ...d }
+    return { ok: true, id: mockId('mock-signal'), ...d }
   }
   try {
     const ref = await addDoc(collection(db, 'demand_signals'), {
       ...d,
       createdAt: serverTimestamp(),
     })
-    return { id: ref.id, ...d }
+    return { ok: true, id: ref.id, ...d }
   } catch (err) {
     console.error('[dbService] saveDiagnosis failed', err)
-    return { id: mockId('mock-signal'), ...d }
+    return { ok: false, id: mockId('mock-signal'), ...d }
   }
 }
 
@@ -74,16 +90,16 @@ export async function saveBillScan(b) {
   if (!isFirebaseReady) {
     console.log('[dbService] saveBillScan (mock)', b)
     await delay(200)
-    return { id: mockId('mock-bill'), ...b }
+    return { ok: true, id: mockId('mock-bill'), ...b }
   }
   try {
     const shopsSnap = await getDocs(collection(db, 'shops'))
-    const shopId = b.shopId || shopsSnap.docs[0]?.id
-    if (!shopId) return { id: mockId('mock-bill'), ...b }
+    const shopId = b.shopId || b.shop?.shopId || shopsSnap.docs[0]?.id
+    if (!shopId) return { ok: false, id: mockId('mock-bill'), ...b }
 
     const shopRef = doc(db, 'shops', shopId)
     const shopSnap = await getDoc(shopRef)
-    if (!shopSnap.exists()) return { id: mockId('mock-bill'), ...b }
+    if (!shopSnap.exists()) return { ok: false, id: mockId('mock-bill'), ...b }
 
     const shop = shopSnap.data()
     const inventory = (shop.inventory || []).map((i) => ({ ...i }))
@@ -91,8 +107,8 @@ export async function saveBillScan(b) {
     for (const item of b.items || []) {
       const name = String(item.name || '').toLowerCase()
       const idx = inventory.findIndex((i) => {
-        const p = String(i.product || '').toLowerCase()
-        return p === name || p.includes(name) || name.includes(p)
+        const candidates = [i.product, i.name].filter(Boolean).map((p) => String(p).toLowerCase())
+        return candidates.some((p) => p === name || p.includes(name) || name.includes(p))
       })
       if (idx >= 0) {
         inventory[idx] = {
@@ -114,16 +130,17 @@ export async function saveBillScan(b) {
       udhaar.push({
         customer: b.udhaarEntry.customer,
         amountPKR: b.udhaarEntry.amountPKR ?? 0,
-        phone: b.shopPhone || shop.phone || null,
+        phone: b.udhaarEntry.phone || b.shopPhone || shop.phone || null,
+        status: 'Pending',
         createdAt: new Date().toISOString(),
       })
     }
 
     await setDoc(shopRef, { inventory, udhaar }, { merge: true })
-    return { id: mockId('bill'), ...b }
+    return { ok: true, id: mockId('bill'), ...b }
   } catch (err) {
     console.error('[dbService] saveBillScan failed', err)
-    return { id: mockId('mock-bill'), ...b }
+    return { ok: false, id: mockId('mock-bill'), ...b }
   }
 }
 
@@ -134,8 +151,8 @@ export async function getShopsForProduct(productName) {
   return shops
     .map((shop) => {
       const item = (shop.inventory || []).find((i) => {
-        const p = String(i.product || '').toLowerCase()
-        return p === needle || p.includes(needle) || needle.includes(p)
+        const candidates = [i.product, i.name].filter(Boolean).map((p) => String(p).toLowerCase())
+        return candidates.some((p) => p === needle || p.includes(needle) || needle.includes(p))
       })
       if (!item || !(item.qty > 0)) return null
       return { ...shop, match: { qty: item.qty, unitPrice: item.unitPrice } }

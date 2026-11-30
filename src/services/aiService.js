@@ -41,6 +41,7 @@ const BILL_SCHEMA = {
       properties: {
         customer: { type: 'string' },
         amountPKR: { type: 'number' },
+        phone: { type: 'string' },
       },
       required: ['customer', 'amountPKR'],
     },
@@ -53,7 +54,15 @@ const PLAN_SCHEMA = {
   properties: {
     summary: { type: 'string' },
     topOpportunity: { type: 'string' },
-    unitEconomicsPKR: { type: 'string' },
+    unitEconomicsPKR: {
+      type: 'object',
+      properties: {
+        initialInvestment: { type: 'number' },
+        projectedMonthlyRevenue: { type: 'number' },
+        estimatedMonthlyProfit: { type: 'number' },
+      },
+      required: ['initialInvestment', 'projectedMonthlyRevenue', 'estimatedMonthlyProfit'],
+    },
     plan30Days: { type: 'array', items: { type: 'string' }, minItems: 4, maxItems: 4 },
   },
   required: ['summary', 'topOpportunity', 'unitEconomicsPKR', 'plan30Days'],
@@ -162,6 +171,7 @@ function normalizeBill(r) {
     udhaarEntry: {
       customer: str(r?.udhaarEntry?.customer, 'Unknown'),
       amountPKR: num(r?.udhaarEntry?.amountPKR, 0),
+      phone: str(r?.udhaarEntry?.phone, ''),
     },
   }
 }
@@ -170,10 +180,18 @@ function normalizePlan(r) {
   const days = Array.isArray(r?.plan30Days) ? r.plan30Days.map((d) => str(d)) : []
   while (days.length < 4) days.push('')
   const ue = r?.unitEconomicsPKR
+  const unitEconomicsPKR =
+    ue && typeof ue === 'object'
+      ? {
+          initialInvestment: num(ue.initialInvestment, 0),
+          projectedMonthlyRevenue: num(ue.projectedMonthlyRevenue, 0),
+          estimatedMonthlyProfit: num(ue.estimatedMonthlyProfit, 0),
+        }
+      : { initialInvestment: 0, projectedMonthlyRevenue: 0, estimatedMonthlyProfit: 0 }
   return {
     summary: str(r?.summary),
     topOpportunity: str(r?.topOpportunity),
-    unitEconomicsPKR: typeof ue === 'string' ? ue : JSON.stringify(ue ?? ''),
+    unitEconomicsPKR,
     plan30Days: days.slice(0, 4),
   }
 }
@@ -228,7 +246,7 @@ If a field is missing use "Unknown" for names and 0 for amounts.`
 // 3. Founder AI: (goalText, liveStats) -> { summary, topOpportunity, unitEconomicsPKR, plan30Days: [] }
 export async function generateBusinessPlan(goalText, liveStats = {}) {
   const prompt = `You are a startup strategist. FLUX is an agri-input marketplace connecting farmers and shopkeepers in Pakistan.
-Given the founder's goal and the platform's live stats, produce a concrete, short, grounded plan. All money in PKR. unitEconomicsPKR must be a single short string summarizing revenue, margin, CAC and LTV in PKR.
+Given the founder's goal and the platform's live stats, produce a concrete, short, grounded plan. All money in PKR. unitEconomicsPKR must be an object with numeric PKR fields: initialInvestment, projectedMonthlyRevenue, estimatedMonthlyProfit.
 plan30Days must contain exactly 4 strings, one per week.
 
 Goal: ${goalText}

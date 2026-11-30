@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="560" viewBox="0 0 640 560" role="img" aria-labelledby="title description">
+  <title id="title">Handwritten wholesale agri-store bill</title>
+  <desc id="description">Receipt from Khyber Agri Wholesale listing Sona Urea and Propiconazole fungicide with an udhaar entry for Bilal Khan.</desc>
+  <defs>
+    <filter id="paperShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#173B2B" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="560" fill="#F3F7EC"/>
+
+  <!-- receipt paper with torn bottom edge -->
+  <g transform="rotate(-1.2 320 280)" filter="url(#paperShadow)">
+    <path d="M 170 30
+             L 470 30
+             L 470 500
+             L 452 512 L 434 500 L 416 512 L 398 500 L 380 512 L 362 500 L 344 512 L 326 500 L 308 512 L 290 500 L 272 512 L 254 500 L 236 512 L 218 500 L 200 512 L 182 500
+             L 170 512 Z"
+          fill="#FFFDF6" stroke="#E4DCC4" stroke-width="2"/>
+
+    <!-- header -->
+    <text x="320" y="76" text-anchor="middle" fill="#173B2B" font-family="Arial, sans-serif" font-size="22" font-weight="800" letter-spacing="1">KHYBER AGRI WHOLESALE</text>
+    <text x="320" y="102" text-anchor="middle" fill="#5B6B62" font-family="'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif" font-size="17">کھیبر ایگری ہول سیل</text>
+    <text x="320" y="126" text-anchor="middle" fill="#7A857E" font-family="'Courier New',monospace" font-size="12">Main Bazar · Peshawar · Ph: 091-111-000</text>
+
+    <path d="M 196 142 L 444 142" stroke="#D8D0B8" stroke-width="2" stroke-dasharray="6 5"/>
+
+    <!-- column headers -->
+    <text x="196" y="170" fill="#173B2B" font-family="Arial, sans-serif" font-size="13" font-weight="700">Item</text>
+    <text x="392" y="170" fill="#173B2B" font-family="Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Qty</text>
+    <text x="444" y="170" fill="#173B2B" font-family="Arial, sans-serif" font-size="13" font-weight="700" text-anchor="end">Rate</text>
+
+    <path d="M 196 180 L 444 180" stroke="#E8E2CC" stroke-width="1.5"/>
+
+    <!-- line 1: handwritten style -->
+    <text x="196" y="212" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16">4x Sona Urea (50kg)</text>
+    <text x="392" y="212" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16" text-anchor="middle">4</text>
+    <text x="444" y="212" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16" text-anchor="end">4600</text>
+
+    <path d="M 196 224 L 444 224" stroke="#E8E2CC" stroke-width="1.5"/>
+
+    <!-- line 2 -->
+    <text x="196" y="256" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16">6x Propiconazole Fungicide</text>
+    <text x="196" y="274" fill="#8A8471" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="12">   (Tilt 250ml)</text>
+    <text x="392" y="256" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16" text-anchor="middle">6</text>
+    <text x="444" y="256" fill="#22312B" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="16" text-anchor="end">1850</text>
+
+    <path d="M 196 286 L 444 286" stroke="#D8D0B8" stroke-width="2" stroke-dasharray="6 5"/>
+
+    <!-- totals -->
+    <text x="196" y="316" fill="#173B2B" font-family="Arial, sans-serif" font-size="14" font-weight="700">Total</text>
+    <text x="444" y="316" fill="#173B2B" font-family="Arial, sans-serif" font-size="14" font-weight="700" text-anchor="end">29,500</text>
+    <text x="196" y="340" fill="#4A5A52" font-family="Arial, sans-serif" font-size="13">Cash paid</text>
+    <text x="444" y="340" fill="#4A5A52" font-family="Arial, sans-serif" font-size="13" text-anchor="end">23,050</text>
+
+    <!-- udhaar box -->
+    <rect x="196" y="356" width="248" height="52" rx="8" fill="#FDF3DC" stroke="#E3C77E" stroke-width="1.5"/>
+    <text x="210" y="378" fill="#7A5A16" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="15" font-weight="700">Udhaar: Bilal Khan</text>
+    <text x="434" y="378" fill="#7A5A16" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="15" font-weight="700" text-anchor="end">Rs. 6450</text>
+    <text x="210" y="398" fill="#8A7440" font-family="'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif" font-size="12">ادھار · بلال خان · 092-300-1234567</text>
+
+    <path d="M 196 428 L 444 428" stroke="#D8D0B8" stroke-width="2" stroke-dasharray="6 5"/>
+
+    <!-- signature -->
+    <text x="196" y="458" fill="#7A857E" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="13" font-style="italic">Received by: ____________</text>
+    <text x="320" y="480" text-anchor="middle" fill="#B04A3A" font-family="'Segoe Print','Bradley Hand','Comic Sans MS',cursive" font-size="15">Stamp here</text>
+
+    <!-- barcode -->
+    <g fill="#173B2B">
+      <rect x="240" y="494" width="4" height="14"/>
+      <rect x="248" y="494" width="2" height="14"/>
+      <rect x="254" y="494" width="6" height="14"/>
+      <rect x="264" y="494" width="2" height="14"/>
+      <rect x="270" y="494" width="4" height="14"/>
+      <rect x="278" y="494" width="2" height="14"/>
+      <rect x="284" y="494" width="6" height="14"/>
+      <rect x="294" y="494" width="3" height="14"/>
+      <rect x="301" y="494" width="2" height="14"/>
+      <rect x="307" y="494" width="5" height="14"/>
+      <rect x="316" y="494" width="2" height="14"/>
+      <rect x="322" y="494" width="4" height="14"/>
+      <rect x="330" y="494" width="2" height="14"/>
+      <rect x="336" y="494" width="6" height="14"/>
+      <rect x="346" y="494" width="3" height="14"/>
+    </g>
+  </g>
+</svg>
