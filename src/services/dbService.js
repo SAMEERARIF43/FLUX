@@ -1,6 +1,5 @@
-import { initializeApp } from 'firebase/app'
+import { db, isFirebaseReady } from '../firebase'
 import {
-  getFirestore,
   collection,
   doc,
   setDoc,
@@ -9,11 +8,22 @@ import {
   getDocs,
   serverTimestamp,
 } from 'firebase/firestore'
-import { db, isFirebaseReady } from '../firebase'
 import { PRODUCT_CATALOG } from './catalog'
 import { SEED_SHOPS } from './seedData'
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Firestore retries failed writes for a long time when the DB is missing —
+// cap every call so the UI never hangs on a spinner.
+const FS_TIMEOUT_MS = 8000
+function fsCall(promise, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${FS_TIMEOUT_MS}ms`)), FS_TIMEOUT_MS),
+    ),
+  ])
+}
 
 // Keep the old export name so existing imports don't break.
 export const MOCK_SHOPS = SEED_SHOPS
@@ -57,7 +67,7 @@ export async function getShops() {
     return SEED_SHOPS.map(normalizeShop)
   }
   try {
-    const snap = await getDocs(collection(db, 'shops'))
+    const snap = await fsCall(getDocs(collection(db, 'shops')), 'getShops')
     if (snap.empty) return SEED_SHOPS.map(normalizeShop)
     return snap.docs.map((d) => normalizeShop({ id: d.id, ...d.data() }))
   } catch (err) {
@@ -74,10 +84,10 @@ export async function saveDiagnosis(d) {
     return { ok: true, id: mockId('mock-signal'), ...d }
   }
   try {
-    const ref = await addDoc(collection(db, 'demand_signals'), {
+    const ref = await fsCall(addDoc(collection(db, 'demand_signals'), {
       ...d,
       createdAt: serverTimestamp(),
-    })
+    }), 'saveDiagnosis')
     return { ok: true, id: ref.id, ...d }
   } catch (err) {
     console.error('[dbService] saveDiagnosis failed', err)
@@ -93,12 +103,12 @@ export async function saveBillScan(b) {
     return { ok: true, id: mockId('mock-bill'), ...b }
   }
   try {
-    const shopsSnap = await getDocs(collection(db, 'shops'))
+    const shopsSnap = await fsCall(getDocs(collection(db, 'shops')), 'saveBillScan.shops')
     const shopId = b.shopId || b.shop?.shopId || shopsSnap.docs[0]?.id
     if (!shopId) return { ok: false, id: mockId('mock-bill'), ...b }
 
     const shopRef = doc(db, 'shops', shopId)
-    const shopSnap = await getDoc(shopRef)
+    const shopSnap = await fsCall(getDoc(shopRef), 'saveBillScan.getShop')
     if (!shopSnap.exists()) return { ok: false, id: mockId('mock-bill'), ...b }
 
     const shop = shopSnap.data()
@@ -136,7 +146,7 @@ export async function saveBillScan(b) {
       })
     }
 
-    await setDoc(shopRef, { inventory, udhaar }, { merge: true })
+    await fsCall(setDoc(shopRef, { inventory, udhaar }, { merge: true }), 'saveBillScan.setShop')
     return { ok: true, id: mockId('bill'), ...b }
   } catch (err) {
     console.error('[dbService] saveBillScan failed', err)
@@ -173,7 +183,9 @@ export async function getLiveStats() {
     return FALLBACK_STATS
   }
   try {
-    const snap = await getDocs(collection(db, 'demand_signals'))
+    const snap = await fsCall(getDocs(collection(db, 'demand_signals')), 'getLiveStats')
+    // Empty collection (fresh/misconfigured DB) -> demo fallback stats.
+    if (snap.empty) return FALLBACK_STATS
     let revenuePKR = 0
     snap.forEach((d) => {
       revenuePKR += catalogUnitPrice(d.data().product)
