@@ -50,6 +50,7 @@ const MOCK_SHOPS = [
 
 let diseasesCount = 4;
 let revenuePKR = 148500;
+const recentSignals = [];
 
 export async function getShops() {
   return MOCK_SHOPS.map((shop) => ({
@@ -61,6 +62,8 @@ export async function getShops() {
 
 export async function saveDiagnosis(d) {
   diseasesCount += 1;
+  recentSignals.unshift({ ...d, savedAt: new Date().toISOString() });
+  if (recentSignals.length > 50) recentSignals.length = 50;
   return { ok: true, data: d };
 }
 
@@ -83,7 +86,7 @@ export async function saveBillScan(b) {
       }
     });
     if (b.udhaarEntry) {
-      shop.udhaar.unshift({ ...b.udhaarEntry, status: "Pending" });
+      shop.udhaar.push({ ...b.udhaarEntry, status: "Pending" });
     }
   }
 
@@ -91,5 +94,5 @@ export async function saveBillScan(b) {
 }
 
 export async function getLiveStats() {
-  return { diseasesCount, revenuePKR };
+  return { diseasesCount, revenuePKR, recentSignals: recentSignals.map((s) => ({ ...s })) };
 }
