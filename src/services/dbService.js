@@ -1,98 +1,198 @@
-const MOCK_SHOPS = [
-  {
-    shopId: "shop-1",
-    name: "Khyber Kissan Store",
-    town: "Peshawar",
-    lat: 34.0151,
-    lng: 71.5249,
-    phone: "923009112233",
-    inventory: [
-      { name: "Sona Urea (50kg Bag)", qty: 18, unitPrice: 4600 },
-      { name: "Propiconazole Fungicide (Tilt 250ml)", qty: 12, unitPrice: 1850 },
-      { name: "DAP Fertilizer (50kg)", qty: 9, unitPrice: 11800 },
-    ],
-    udhaar: [
-      { customer: "Tariq Afridi", amountPKR: 14500, phone: "923001112233", status: "Pending" },
-      { customer: "Gul Zaman", amountPKR: 8200, phone: "923129998877", status: "Pending" },
-    ],
-  },
-  {
-    shopId: "shop-2",
-    name: "Charsadda Agri Center",
-    town: "Charsadda",
-    lat: 34.1495,
-    lng: 71.7428,
-    phone: "923015556677",
-    inventory: [
-      { name: "DAP Fertilizer (50kg)", qty: 15, unitPrice: 11700 },
-      { name: "Neem Bio-Pesticide (1L)", qty: 20, unitPrice: 1400 },
-    ],
-    udhaar: [
-      { customer: "Kamran Shah", amountPKR: 11000, phone: "923334445566", status: "Pending" },
-    ],
-  },
-  {
-    shopId: "shop-3",
-    name: "Mardan Zarai Markaz",
-    town: "Mardan",
-    lat: 34.1989,
-    lng: 72.0231,
-    phone: "923457778899",
-    inventory: [
-      { name: "Hybrid Maize Seed (5kg)", qty: 25, unitPrice: 3200 },
-      { name: "Propiconazole Fungicide (Tilt 250ml)", qty: 8, unitPrice: 1900 },
-    ],
-    udhaar: [
-      { customer: "Sajid Khan", amountPKR: 19400, phone: "923451234567", status: "Pending" },
-    ],
-  },
-];
+import { db, isFirebaseReady } from '../firebase'
+import {
+  collection,
+  doc,
+  setDoc,
+  addDoc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+} from 'firebase/firestore'
+import { PRODUCT_CATALOG } from './catalog'
+import { SEED_SHOPS } from './seedData'
 
-let diseasesCount = 4;
-let revenuePKR = 148500;
-const recentSignals = [];
+const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
-export async function getShops() {
-  return MOCK_SHOPS.map((shop) => ({
+// Firestore retries failed writes for a long time when the DB is missing —
+// cap every call so the UI never hangs on a spinner.
+const FS_TIMEOUT_MS = 8000
+function fsCall(promise, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`${label} timed out after ${FS_TIMEOUT_MS}ms`)), FS_TIMEOUT_MS),
+    ),
+  ])
+}
+
+// Keep the old export name so existing imports don't break.
+export const MOCK_SHOPS = SEED_SHOPS
+
+const FALLBACK_STATS = { diseasesCount: 12, revenuePKR: 45000 }
+
+function catalogUnitPrice(name) {
+  const product = PRODUCT_CATALOG.find(
+    (p) => p.name.toLowerCase() === String(name || '').toLowerCase(),
+  )
+  if (!product) return 0
+  const nums = product.priceRangePKR.match(/\d[\d,]*/g)?.map((n) => Number(n.replace(/,/g, '')))
+  if (!nums?.length) return 0
+  return nums.reduce((a, b) => a + b, 0) / nums.length
+}
+
+function mockId(prefix) {
+  return `${prefix}-${Date.now()}`
+}
+
+// Normalize a shop doc for the UI: expose both `id`/`shopId`, and give each
+// inventory item both `product` (catalog name) and `name` (display name).
+function normalizeShop(shop) {
+  const id = shop.id ?? shop.shopId
+  return {
     ...shop,
-    inventory: shop.inventory.map((item) => ({ ...item })),
-    udhaar: shop.udhaar.map((entry) => ({ ...entry })),
-  }));
-}
-
-export async function saveDiagnosis(d) {
-  diseasesCount += 1;
-  recentSignals.unshift({ ...d, savedAt: new Date().toISOString() });
-  if (recentSignals.length > 50) recentSignals.length = 50;
-  return { ok: true, data: d };
-}
-
-export async function saveBillScan(b) {
-  const added = (b.items || []).reduce(
-    (sum, item) => sum + Number(item.qty || 0) * Number(item.unitPrice || 0),
-    0
-  );
-  revenuePKR += added;
-
-  const shop = MOCK_SHOPS.find((entry) => entry.shopId === b.shopId);
-  if (shop) {
-    (b.items || []).forEach((scanned) => {
-      const existing = shop.inventory.find((item) => item.name === scanned.name);
-      if (existing) {
-        existing.qty += Number(scanned.qty || 0);
-        existing.unitPrice = Number(scanned.unitPrice || 0);
-      } else {
-        shop.inventory.push({ ...scanned });
-      }
-    });
-    if (b.udhaarEntry) {
-      shop.udhaar.push({ ...b.udhaarEntry, status: "Pending" });
-    }
+    id,
+    shopId: id,
+    inventory: (shop.inventory || []).map((i) => ({
+      ...i,
+      product: i.product ?? i.name,
+      name: i.name ?? i.product,
+    })),
   }
-
-  return { ok: true, data: b };
 }
 
+// -> seeded shop array (Firestore, falls back to local seed data)
+export async function getShops() {
+  if (!isFirebaseReady) {
+    await delay(300)
+    return SEED_SHOPS.map(normalizeShop)
+  }
+  try {
+    const snap = await fsCall(getDocs(collection(db, 'shops')), 'getShops')
+    if (snap.empty) return SEED_SHOPS.map(normalizeShop)
+    return snap.docs.map((d) => normalizeShop({ id: d.id, ...d.data() }))
+  } catch (err) {
+    console.error('[dbService] getShops failed, using seed data', err)
+    return SEED_SHOPS.map(normalizeShop)
+  }
+}
+
+// -> writes demand_signals (never throws)
+export async function saveDiagnosis(d) {
+  if (!isFirebaseReady) {
+    console.log('[dbService] saveDiagnosis (mock)', d)
+    await delay(200)
+    return { ok: true, id: mockId('mock-signal'), ...d }
+  }
+  try {
+    const ref = await fsCall(addDoc(collection(db, 'demand_signals'), {
+      ...d,
+      createdAt: serverTimestamp(),
+    }), 'saveDiagnosis')
+    return { ok: true, id: ref.id, ...d }
+  } catch (err) {
+    console.error('[dbService] saveDiagnosis failed', err)
+    return { ok: false, id: mockId('mock-signal'), ...d }
+  }
+}
+
+// -> updates shop inventory + appends udhaar (never throws)
+export async function saveBillScan(b) {
+  if (!isFirebaseReady) {
+    console.log('[dbService] saveBillScan (mock)', b)
+    await delay(200)
+    return { ok: true, id: mockId('mock-bill'), ...b }
+  }
+  try {
+    const shopsSnap = await fsCall(getDocs(collection(db, 'shops')), 'saveBillScan.shops')
+    const shopId = b.shopId || b.shop?.shopId || shopsSnap.docs[0]?.id
+    if (!shopId) return { ok: false, id: mockId('mock-bill'), ...b }
+
+    const shopRef = doc(db, 'shops', shopId)
+    const shopSnap = await fsCall(getDoc(shopRef), 'saveBillScan.getShop')
+    if (!shopSnap.exists()) return { ok: false, id: mockId('mock-bill'), ...b }
+
+    const shop = shopSnap.data()
+    const inventory = (shop.inventory || []).map((i) => ({ ...i }))
+
+    for (const item of b.items || []) {
+      const name = String(item.name || '').toLowerCase()
+      const idx = inventory.findIndex((i) => {
+        const candidates = [i.product, i.name].filter(Boolean).map((p) => String(p).toLowerCase())
+        return candidates.some((p) => p === name || p.includes(name) || name.includes(p))
+      })
+      if (idx >= 0) {
+        inventory[idx] = {
+          ...inventory[idx],
+          qty: (inventory[idx].qty || 0) + (item.qty || 1),
+          unitPrice: item.unitPrice ?? inventory[idx].unitPrice,
+        }
+      } else {
+        inventory.push({
+          product: item.name,
+          qty: item.qty || 1,
+          unitPrice: item.unitPrice ?? 0,
+        })
+      }
+    }
+
+    const udhaar = [...(shop.udhaar || [])]
+    if (b.udhaarEntry?.customer) {
+      udhaar.push({
+        customer: b.udhaarEntry.customer,
+        amountPKR: b.udhaarEntry.amountPKR ?? 0,
+        phone: b.udhaarEntry.phone || b.shopPhone || shop.phone || null,
+        status: 'Pending',
+        createdAt: new Date().toISOString(),
+      })
+    }
+
+    await fsCall(setDoc(shopRef, { inventory, udhaar }, { merge: true }), 'saveBillScan.setShop')
+    return { ok: true, id: mockId('bill'), ...b }
+  } catch (err) {
+    console.error('[dbService] saveBillScan failed', err)
+    return { ok: false, id: mockId('mock-bill'), ...b }
+  }
+}
+
+// -> shops stocking productName (qty > 0), each with `match: { qty, unitPrice }`
+export async function getShopsForProduct(productName) {
+  const shops = await getShops()
+  const needle = String(productName || '').toLowerCase()
+  return shops
+    .map((shop) => {
+      const item = (shop.inventory || []).find((i) => {
+        const candidates = [i.product, i.name].filter(Boolean).map((p) => String(p).toLowerCase())
+        return candidates.some((p) => p === needle || p.includes(needle) || needle.includes(p))
+      })
+      if (!item || !(item.qty > 0)) return null
+      return { ...shop, match: { qty: item.qty, unitPrice: item.unitPrice } }
+    })
+    .filter(Boolean)
+}
+
+// -> wa.me URL with URL-encoded message (phone must be digits with country code, e.g. 923001234567)
+export function whatsappLink(phone, message) {
+  const digits = String(phone || '').replace(/\D/g, '')
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message || '')}`
+}
+
+// -> { diseasesCount, revenuePKR }
 export async function getLiveStats() {
-  return { diseasesCount, revenuePKR, recentSignals: recentSignals.map((s) => ({ ...s })) };
+  if (!isFirebaseReady) {
+    await delay(300)
+    return FALLBACK_STATS
+  }
+  try {
+    const snap = await fsCall(getDocs(collection(db, 'demand_signals')), 'getLiveStats')
+    // Empty collection (fresh/misconfigured DB) -> demo fallback stats.
+    if (snap.empty) return FALLBACK_STATS
+    let revenuePKR = 0
+    snap.forEach((d) => {
+      revenuePKR += catalogUnitPrice(d.data().product)
+    })
+    return { diseasesCount: snap.size, revenuePKR }
+  } catch (err) {
+    console.error('[dbService] getLiveStats failed', err)
+    return FALLBACK_STATS
+  }
 }
