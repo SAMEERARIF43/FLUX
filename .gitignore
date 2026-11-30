@@ -4,3 +4,13 @@ dist
 .env.local
 *.log
 .DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local environment files - never commit real credentials
+.env
+.env.*
+!.env.example

@@ -91,14 +91,11 @@ export default function FarmerAI({ district }) {
       <header className="overflow-hidden rounded-3xl border border-sage bg-white shadow-sm">
         <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-forest/60">
-              Farmer workspace · {district}
-            </p>
-            <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-forest sm:text-4xl">
+            <h1 className="mt-1 max-w-2xl text-3xl font-bold tracking-tight text-forest sm:text-4xl">
               A clearer first step for healthier crops.
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-deep/70">
-              Photograph a wheat leaf to get an early disease assessment and find nearby dealers who may carry the recommended product.
+              Field diagnosis for {district}: photograph a wheat leaf for an early disease assessment, then find nearby dealers who may carry the recommended product.
             </p>
           </div>
           <div className="flex items-center gap-3 rounded-2xl bg-sage/55 px-4 py-3">
@@ -185,7 +182,7 @@ export default function FarmerAI({ district }) {
             {signalSaved && (
               <span role="status" className="inline-flex items-center gap-1.5 rounded-full bg-sage px-3 py-1.5 text-xs font-bold text-forest">
                 <span className="h-2 w-2 rounded-full bg-forest" aria-hidden="true" />
-                Local demand signal saved
+                Saved to Firestore
               </span>
             )}
           </div>

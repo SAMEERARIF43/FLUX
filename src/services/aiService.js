@@ -100,7 +100,7 @@ function withTimeout(promise, label) {
   ])
 }
 
-async function callGeminiRest({ label, parts, schema }) {
+async function callGeminiRest({ parts, schema }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${GEMINI_KEY}`
   const res = await fetch(url, {
     method: 'POST',
